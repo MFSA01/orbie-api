@@ -12,8 +12,23 @@ Private backend repository for ORBIÉ × LICHÉRA (Laravel 13 + FilamentPHP + Po
 - **Gate 2B (`orbie-configurator`):** `LaravelApiDesignRepository`, Login UI, explicit Guest-to-Cloud sync dialog, and `/design/:shareCode`.
 - **Gate 3 (`orbie-api` + `orbie-configurator`):** Dynamic catalog + FilamentPHP Admin + `CatalogV140Seeder` + soft-delete `archived` + `/api/v1/catalog/active`.
 
-## Local Setup
-Requires PHP 8.3+ with `pdo_pgsql` and `gd`, Composer, and PostgreSQL 18.
+## Local Setup (Windows)
+Commands are for PowerShell, run from the repository root.
+
+**1. PHP and Composer.** Use PHP 8.3+ (for example from Laragon) and Composer 2. `php --ini` shows which `php.ini` is loaded; these extensions must be enabled there:
+
+```powershell
+php -m | Select-String '^(pdo_pgsql|pgsql|gd|openssl|fileinfo|mbstring)$'   # expect 6 lines
+```
+
+**2. PostgreSQL 18.** Install it with the EDB installer and note the port. A second PostgreSQL version on the same machine gets a different port (often 5433), so check which one you are talking to:
+
+```powershell
+Get-Service *postgres*
+& 'C:\Program Files\PostgreSQL\18\bin\psql.exe' -U postgres -p 5432 -c 'show server_version'
+```
+
+Then create the role and both databases in `psql`:
 
 ```sql
 CREATE ROLE orbie LOGIN PASSWORD '...';
@@ -21,23 +36,52 @@ CREATE DATABASE orbie_api OWNER orbie;
 CREATE DATABASE orbie_api_test OWNER orbie;
 ```
 
-```bash
+**3. Application.**
+
+```powershell
 composer install
-cp .env.example .env            # set DB_PASSWORD; R2_DRIVER=local works without R2 keys
+Copy-Item .env.example .env     # skip if .env exists; compare it with .env.example instead
 php artisan key:generate
-php artisan migrate --seed      # creates test@example.com / password
-php artisan serve               # open the frontend on http://localhost:5173, not 127.0.0.1
+# Edit .env: DB_PORT, DB_PASSWORD, and R2_DRIVER=local if you have no R2 keys
+php artisan migrate --seed      # creates the local user test@example.com / password
+php artisan serve
 ```
 
-Tests need a git-ignored `.env.testing`: copy `.env`, then set `APP_ENV=testing` and `DB_DATABASE=orbie_api_test`.
+Open the frontend on `http://localhost:5173`, not `http://127.0.0.1:5173`; the session cookie is tied to `localhost`.
 
-```bash
+**4. Tests.** They use their own database and a git-ignored `.env.testing`:
+
+```powershell
+Copy-Item .env .env.testing     # then set APP_ENV=testing and DB_DATABASE=orbie_api_test
+php artisan config:clear
 php artisan migrate:fresh --seed --env=testing
 php artisan test
 ./vendor/bin/pint --test
 ```
 
 `migrate:fresh`, `migrate:refresh`, `migrate:reset`, `migrate:rollback` and `db:wipe` refuse to run unless the database name ends in `_test`.
+
+## Environment Variables
+Only the variables this project adds or depends on; the rest are Laravel defaults. Never commit real values. Secrets are marked 🔒.
+
+| Variable | Purpose | Required |
+| :--- | :--- | :--- |
+| `APP_KEY` 🔒 | Encrypts cookies and sessions; set by `php artisan key:generate` | Yes |
+| `APP_ENV` | `local`, `testing` or `production`; dev login exists only in the first two | Yes |
+| `APP_DEBUG` | Must be `false` in production | Yes |
+| `APP_URL` | Base URL of this API, for example `http://localhost:8000` | Yes |
+| `DB_CONNECTION` | Always `pgsql` | Yes |
+| `DB_HOST`, `DB_PORT` | PostgreSQL 18 server | Yes |
+| `DB_DATABASE` | `orbie_api`, or `orbie_api_test` in `.env.testing` | Yes |
+| `DB_USERNAME`, `DB_PASSWORD` 🔒 | Database role | Yes |
+| `SESSION_DOMAIN` | Shared parent domain in production, for example `.example.com`; `null` locally | Production |
+| `SESSION_SECURE_COOKIE` | `true` wherever the API runs over HTTPS | Production |
+| `FRONTEND_URLS` | Origins allowed by CORS, comma-separated; the first builds share links | Yes |
+| `SANCTUM_STATEFUL_DOMAINS` | The same origins without the scheme, for example `localhost:5173` | Yes |
+| `GOOGLE_CLIENT_ID` | OAuth client whose ID tokens are accepted; must match the frontend's | For Google login |
+| `R2_DRIVER` | `s3` for Cloudflare R2, `local` to store files under `storage/` | No, default `s3` |
+| `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` 🔒 | R2 API token | When `R2_DRIVER=s3` |
+| `R2_BUCKET`, `R2_ENDPOINT` | Private bucket and `https://<account-id>.r2.cloudflarestorage.com` | When `R2_DRIVER=s3` |
 
 ## API Notes (Gate 2A)
 Decisions that refine or differ from the handover spec:
