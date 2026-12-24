@@ -8,6 +8,9 @@ use App\Filament\Resources\Products\Pages\EditProduct;
 use App\Filament\Resources\Products\Pages\ListProducts;
 use App\Filament\Resources\Products\RelationManagers\ColorsRelationManager;
 use App\Filament\Resources\Releases\Pages\ManageReleases;
+use App\Filament\Resources\Users\Pages\ListUsers;
+use App\Filament\Resources\Users\Pages\ViewUser;
+use App\Filament\Resources\Users\RelationManagers\SavedDesignsRelationManager;
 use App\Models\CatalogColor;
 use App\Models\CatalogProduct;
 use App\Models\CatalogRelease;
@@ -27,6 +30,8 @@ class CatalogAdminTest extends AdminPanelTestCase
             [ColorsRelationManager::class, ['ownerRecord' => $product, 'pageClass' => EditProduct::class], ['activate', 'add', 'archive', 'edit']],
             [ManageColors::class, [], ['activate', 'archive', 'edit']],
             [ManageReleases::class, [], ['publish']],
+            [ListUsers::class, [], ['view']],
+            [SavedDesignsRelationManager::class, ['ownerRecord' => auth()->user(), 'pageClass' => ViewUser::class], []],
         ];
 
         foreach ($tables as [$page, $parameters, $expected]) {
@@ -43,13 +48,16 @@ class CatalogAdminTest extends AdminPanelTestCase
             [EditProduct::class, ['record' => $product->id], ['replaceGlb']],
             [ManageColors::class, [], ['create']],
             [ManageReleases::class, [], ['draft', 'flush']],
+            [ListUsers::class, [], []],
+            // Only accounts can be deleted, never anything from the catalog.
+            [ViewUser::class, ['record' => auth()->id()], ['edit', 'setPassword', 'delete']],
         ];
         foreach ($headers as [$page, $parameters, $expected]) {
             $names = array_map(fn ($action) => $action->getName(), Livewire::test($page, $parameters)->instance()->getCachedHeaderActions());
             $this->assertSame($expected, $names, $page);
         }
 
-        $this->assertCount(3, Filament::getPanel('admin')->getResources());
+        $this->assertCount(4, Filament::getPanel('admin')->getResources());
     }
 
     public function test_designs_with_an_archived_product_keep_working(): void
