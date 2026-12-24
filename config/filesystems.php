@@ -60,6 +60,26 @@ return [
             'report' => false,
         ],
 
+        // Private bucket for user thumbnails. R2_DRIVER=local keeps files in storage/ for work without R2 keys.
+        'r2' => [
+            'driver' => env('R2_DRIVER', 's3'),
+            'key' => env('R2_ACCESS_KEY_ID'),
+            'secret' => env('R2_SECRET_ACCESS_KEY'),
+            'region' => 'auto',
+            'bucket' => env('R2_BUCKET'),
+            'endpoint' => env('R2_ENDPOINT'),
+            'use_path_style_endpoint' => true,
+            // R2 does not implement every checksum the AWS SDK sends by default.
+            'request_checksum_calculation' => 'when_required',
+            'response_checksum_validation' => 'when_required',
+            'root' => env('R2_DRIVER', 's3') === 'local' ? storage_path('app/private/r2') : '',
+            'url' => env('R2_DRIVER', 's3') === 'local' ? rtrim(env('APP_URL', 'http://localhost'), '/').'/r2' : null,
+            'serve' => true,
+            'visibility' => 'private',
+            'throw' => true,
+            'report' => false,
+        ],
+
     ],
 
     /*
