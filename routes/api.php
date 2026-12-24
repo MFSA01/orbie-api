@@ -1,11 +1,13 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\DesignController;
 use App\Http\Controllers\DesignImportController;
 use App\Http\Controllers\DesignShareController;
 use App\Http\Controllers\SharedDesignController;
 use Illuminate\Support\Facades\Route;
+use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
 
 // All routes here are served under /api/v1.
 
@@ -39,6 +41,13 @@ Route::middleware('auth:sanctum')->prefix('designs')->group(function (): void {
         Route::delete('{id}/share', [DesignShareController::class, 'destroy'])->whereUuid('id');
     });
 });
+
+// Public and cacheable, so these must not start a session: a cached response would hand out its cookies.
+Route::prefix('catalog')->middleware('throttle:catalog')->withoutMiddleware(EnsureFrontendRequestsAreStateful::class)
+    ->group(function (): void {
+        Route::get('active', [CatalogController::class, 'active']);
+        Route::get('products/{productId}', [CatalogController::class, 'product'])->where('productId', '[a-z0-9-]{1,80}');
+    });
 
 Route::get('shared/{shareCode}', SharedDesignController::class)
     ->middleware('throttle:shared')
