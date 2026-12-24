@@ -3,7 +3,9 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\GoogleTokens;
@@ -88,6 +90,21 @@ class GoogleLoginTest extends TestCase
         User::factory()->create(['email' => 'sari@example.com'])->forceFill(['google_id' => 'google-2'])->save();
 
         $this->login($this->idToken())->assertStatus(409)->assertJsonPath('error.code', 'GOOGLE_ACCOUNT_CONFLICT');
+    }
+
+    public function test_a_parallel_first_login_of_the_same_account_is_not_a_conflict(): void
+    {
+        $done = false;
+        DB::listen(function (QueryExecuted $query) use (&$done): void {
+            if (! $done && str_contains($query->sql, '"google_id" =')) {
+                $done = true;
+                User::factory()->create(['email' => 'sari@example.com'])->forceFill(['google_id' => 'google-1'])->save();
+            }
+        });
+
+        $this->login($this->idToken())->assertOk()->assertJsonPath('user.email', 'sari@example.com');
+        $this->assertTrue($done);
+        $this->assertDatabaseCount('users', 1);
     }
 
     #[DataProvider('invalidClaims')]

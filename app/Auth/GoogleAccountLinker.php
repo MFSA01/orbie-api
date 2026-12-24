@@ -46,6 +46,11 @@ class GoogleAccountLinker
         $email = mb_strtolower((string) $claims['email']);
         $user = User::where('email', $email)->lockForUpdate()->first();
 
+        if ($user?->google_id === $googleId) {
+            // A parallel first login created it after the lookup above.
+            return $user;
+        }
+
         if ($user?->google_id !== null) {
             throw new ApiException(ErrorCode::GoogleAccountConflict);
         }
