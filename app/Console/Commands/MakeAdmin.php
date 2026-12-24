@@ -36,7 +36,12 @@ class MakeAdmin extends Command
         }
 
         $user = User::firstOrNew(['email' => $input['email']], ['name' => strstr($input['email'], '@', true)]);
-        $user->forceFill(['password' => $input['password'], 'role' => UserRole::Admin])->save();
+        $user->forceFill([
+            'password' => $input['password'],
+            'role' => UserRole::Admin,
+            // Vouched for by whoever runs this; otherwise the first Google login would remove the password.
+            'email_verified_at' => $user->email_verified_at ?? now(),
+        ])->save();
 
         $this->info("$user->email sekarang admin.");
 
