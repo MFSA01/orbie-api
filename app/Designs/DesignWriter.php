@@ -51,32 +51,39 @@ class DesignWriter
     public function update(SavedDesign $design, string $expectedRevision, DesignDraft $draft): SavedDesign
     {
         $newKey = $draft->thumbnail === null ? null : $this->thumbnails->put($draft->thumbnail);
+        // $design was read at the revision about to be replaced, so its key is the old file.
+        $oldKey = $design->thumbnail_r2_key;
 
         try {
-            $updated = $this->atRevision($design, $expectedRevision)->update([
-                'display_name' => $draft->displayName,
-                'catalog_version_snapshot' => $draft->payload->catalogVersion,
-                'payload_v3' => json_encode($draft->payload, JSON_THROW_ON_ERROR),
-                'revision_token' => (string) Str::uuid(),
-                'last_saved_at' => now(),
-                ...($draft->thumbnailProvided ? ['thumbnail_r2_key' => $newKey] : []),
-            ]);
+            // The row stays locked until commit, so the re-read cannot pick up a later save and hand
+            // its token to this client.
+            DB::transaction(function () use ($design, $expectedRevision, $draft, $newKey): void {
+                $updated = $this->atRevision($design, $expectedRevision)->update([
+                    'display_name' => $draft->displayName,
+                    'catalog_version_snapshot' => $draft->payload->catalogVersion,
+                    'payload_v3' => json_encode($draft->payload, JSON_THROW_ON_ERROR),
+                    'revision_token' => (string) Str::uuid(),
+                    'last_saved_at' => now(),
+                    ...($draft->thumbnailProvided ? ['thumbnail_r2_key' => $newKey] : []),
+                ]);
 
-            if ($updated === 0) {
-                $this->failStale($design);
-            }
+                if ($updated === 0) {
+                    $this->failStale($design);
+                }
+
+                $design->refresh();
+            });
         } catch (Throwable $e) {
             $this->thumbnails->delete($newKey);
 
             throw $e;
         }
 
-        // $design was read at the revision that was just replaced, so its key is the old file.
         if ($draft->thumbnailProvided) {
-            $this->thumbnails->delete($design->thumbnail_r2_key);
+            $this->thumbnails->delete($oldKey);
         }
 
-        return $design->refresh();
+        return $design;
     }
 
     /**
