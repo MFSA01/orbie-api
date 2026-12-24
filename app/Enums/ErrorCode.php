@@ -33,6 +33,9 @@ enum ErrorCode: string
     case ThumbnailTooLarge = 'THUMBNAIL_TOO_LARGE';
     case ThumbnailInvalid = 'THUMBNAIL_INVALID';
 
+    // Catalog.
+    case CatalogUnavailable = 'CATALOG_UNAVAILABLE';
+
     // Saved-Design v3 rules.
     case LegacySchemaNotSupported = 'LEGACY_SCHEMA_NOT_SUPPORTED';
     case CatalogIdentityMismatch = 'CATALOG_IDENTITY_MISMATCH';
@@ -70,6 +73,7 @@ enum ErrorCode: string
             self::RevisionRequired => 428,
             self::RateLimited => 429,
             self::ServerError => 500,
+            self::CatalogUnavailable => 503,
             default => 422,
         };
     }
@@ -97,6 +101,7 @@ enum ErrorCode: string
             self::RevisionRequired => 'revisionToken wajib dikirim di body atau header If-Match.',
             self::ThumbnailTooLarge => 'Thumbnail melebihi 256 KiB.',
             self::ThumbnailInvalid => 'Thumbnail harus berupa gambar PNG atau WebP yang valid.',
+            self::CatalogUnavailable => 'Katalog belum tersedia. Coba lagi nanti.',
             self::LegacySchemaNotSupported => 'Desain format v1/v2 tidak didukung.',
             self::CatalogIdentityMismatch => 'Versi desain tidak cocok dengan katalog aktif.',
             self::DesignSchemaInvalid => 'Struktur desain tidak sesuai format v3.',
