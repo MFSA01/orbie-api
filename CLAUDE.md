@@ -6,12 +6,12 @@
 - **Authoritative Spec:** Always read `docs/HANDOVER_FASE_2_3_SPEC.md` and golden fixtures in `docs/fixtures/` (`real-assets-v1_manifest.json` & `real-assets-v1_starter_v3.json`) before planning or coding.
 
 ## 2. Tech Stack & Conventions
-- **Runtime:** PHP 8.3/8.4, Laravel 11/12, Composer.
+- **Runtime:** PHP 8.3/8.4, Laravel 13, Composer.
 - **Database:** PostgreSQL 18 (use native `uuid`, `jsonb`, `timestamptz`, partial unique indexes, and soft deletes).
 - **Auth:** Laravel Sanctum + Laravel Socialite (Google OAuth).
 - **Admin Panel (Phase 3):** FilamentPHP v3+.
 - **Object Storage:** Cloudflare R2 via Laravel S3 disk (`league/flysystem-aws-s3-v3`); use `Storage::fake('r2')` in automated tests.
-- **Testing & Quality:** Pest / PHPUnit feature & unit tests, Laravel Pint (code style), Larastan / PHPStan (if configured).
+- **Testing & Quality:** PHPUnit 12 feature & unit tests, Laravel Pint (code style), Larastan / PHPStan (if configured).
 
 ## 3. Mandatory Execution Workflow (4-Step Discipline)
 1. **Plan Mode First (Read-Only):** Before implementing any new Gate (`2A`, `2B`, or `3`) or schema/API change, inspect the codebase and present a concise plan (migrations, models, FormRequests, controllers, routes, tests, and any open questions). Wait for explicit developer/owner confirmation before writing files.
