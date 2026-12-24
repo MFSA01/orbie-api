@@ -32,6 +32,19 @@ class CatalogEditor
     }
 
     /**
+     * @template T of CatalogColor|CatalogProductColor
+     *
+     * @param  T  $row
+     * @return T
+     */
+    public function create(CatalogColor|CatalogProductColor $row): CatalogColor|CatalogProductColor
+    {
+        $this->apply(fn () => $row->save());
+
+        return $row;
+    }
+
+    /**
      * Adds a product that stays hidden from the public until the frontend supports it.
      *
      * @param  array<string, mixed>  $attributes
