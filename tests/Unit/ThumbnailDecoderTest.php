@@ -47,6 +47,8 @@ class ThumbnailDecoderTest extends TestCase
         ob_start();
         imagegif(imagecreatetruecolor(4, 4));
         $gif = ob_get_clean();
+        $png = self::png();
+        $header = substr($png, 0, 33);
 
         return [
             'empty' => [''],
@@ -56,6 +58,11 @@ class ThumbnailDecoderTest extends TestCase
             'gif' => [base64_encode($gif)],
             'svg' => [base64_encode('<svg xmlns="http://www.w3.org/2000/svg"/>')],
             'png signature only' => [base64_encode("\x89PNG\r\n\x1a\n")],
+            'png header followed by html' => [base64_encode($header.'<script>alert(1)</script>')],
+            'png header followed by noise' => [base64_encode($header.str_repeat("\x5a\x13", 100_000))],
+            'png with a wrong checksum' => [base64_encode(substr($png, 0, 29).'AAAA'.substr($png, 33))],
+            'truncated png' => [base64_encode(substr(self::png(64), 0, -30))],
+            'truncated webp' => [base64_encode(substr(self::webp(), 0, 30))],
             'too many pixels' => [base64_encode(self::png(2049))],
         ];
     }

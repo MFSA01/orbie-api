@@ -43,9 +43,14 @@ final class ThumbnailDecoder
             default => throw new ApiException(ErrorCode::ThumbnailInvalid),
         };
 
-        // Reads the header only, so a decompression bomb is never unpacked.
+        // Reads the header only, so a decompression bomb is refused before it is unpacked.
         $size = @getimagesizefromstring($bytes);
         if ($size === false || $size[2] !== $type || min($size[0], $size[1]) < 1 || max($size[0], $size[1]) > self::MAX_SIDE) {
+            throw new ApiException(ErrorCode::ThumbnailInvalid);
+        }
+
+        // The header can be genuine while the rest is not, so the pixels have to decode as well.
+        if (@imagecreatefromstring($bytes) === false) {
             throw new ApiException(ErrorCode::ThumbnailInvalid);
         }
 
