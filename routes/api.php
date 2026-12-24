@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DesignController;
+use App\Http\Controllers\DesignImportController;
 use Illuminate\Support\Facades\Route;
 
 // All routes here are served under /api/v1.
@@ -23,6 +24,7 @@ Route::prefix('auth')->group(function (): void {
 
 Route::middleware('auth:sanctum')->prefix('designs')->group(function (): void {
     Route::get('/', [DesignController::class, 'index']);
+    Route::post('import-local', DesignImportController::class)->middleware('throttle:imports');
 
     Route::middleware('throttle:designs')->group(function (): void {
         Route::post('/', [DesignController::class, 'store']);

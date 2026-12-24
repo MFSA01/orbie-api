@@ -34,6 +34,7 @@ class AppServiceProvider extends ServiceProvider
     private function configureRateLimits(): void
     {
         RateLimiter::for('auth', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
+        RateLimiter::for('imports', fn (Request $request) => Limit::perMinute(10)->by($request->user()->id));
         RateLimiter::for('designs', fn (Request $request) => Limit::perMinute(60)->by($request->user()->id));
     }
 
