@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Catalog\CatalogProvider;
+use App\Catalog\ManifestCatalogProvider;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\ServiceProvider;
 
@@ -12,7 +14,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->singleton(CatalogProvider::class, fn () => new ManifestCatalogProvider(
+            base_path('docs/fixtures/real-assets-v1_manifest.json'),
+        ));
     }
 
     /**
