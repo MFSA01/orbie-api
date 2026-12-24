@@ -167,4 +167,13 @@ class ActiveCatalogTest extends CatalogTestCase
         CatalogRelease::query()->update(['is_active' => true]);
         $this->getJson(self::URL)->assertOk();
     }
+
+    public function test_reads_are_throttled(): void
+    {
+        for ($i = 0; $i < 120; $i++) {
+            $this->getJson('/api/v1/catalog/products/nope')->assertNotFound();
+        }
+
+        $this->getJson(self::URL)->assertStatus(429)->assertJsonPath('error.code', 'RATE_LIMITED');
+    }
 }
