@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Catalog\CatalogProvider;
+use App\Catalog\DatabaseCatalogProvider;
 use App\Catalog\ManifestCatalogProvider;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -17,9 +18,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        $this->app->singleton(CatalogProvider::class, fn () => new ManifestCatalogProvider(
-            base_path('docs/fixtures/real-assets-v1_manifest.json'),
-        ));
+        $this->app->singleton(CatalogProvider::class, fn () => match (config('catalog.source')) {
+            'database' => $this->app->make(DatabaseCatalogProvider::class),
+            'manifest' => new ManifestCatalogProvider(config('catalog.fixtures.manifest')),
+        });
     }
 
     /**
@@ -35,6 +37,7 @@ class AppServiceProvider extends ServiceProvider
     {
         RateLimiter::for('auth', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
         RateLimiter::for('shared', fn (Request $request) => Limit::perMinute(60)->by($request->ip()));
+        RateLimiter::for('catalog', fn (Request $request) => Limit::perMinute(120)->by($request->ip()));
         RateLimiter::for('share', fn (Request $request) => Limit::perMinute(20)->by($request->user()->id));
         RateLimiter::for('imports', fn (Request $request) => Limit::perMinute(10)->by($request->user()->id));
         RateLimiter::for('designs', fn (Request $request) => Limit::perMinute(60)->by($request->user()->id));
