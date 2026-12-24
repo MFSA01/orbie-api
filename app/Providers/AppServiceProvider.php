@@ -4,7 +4,10 @@ namespace App\Providers;
 
 use App\Catalog\CatalogProvider;
 use App\Catalog\ManifestCatalogProvider;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -25,6 +28,12 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->protectNonTestDatabases();
+        $this->configureRateLimits();
+    }
+
+    private function configureRateLimits(): void
+    {
+        RateLimiter::for('auth', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
     }
 
     /**
