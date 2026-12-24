@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\DesignController;
 use Illuminate\Support\Facades\Route;
 
 // All routes here are served under /api/v1.
@@ -17,5 +18,15 @@ Route::prefix('auth')->group(function (): void {
     Route::middleware('auth:sanctum')->group(function (): void {
         Route::get('me', [AuthController::class, 'me']);
         Route::post('logout', [AuthController::class, 'logout']);
+    });
+});
+
+Route::middleware('auth:sanctum')->prefix('designs')->group(function (): void {
+    Route::get('/', [DesignController::class, 'index']);
+
+    Route::middleware('throttle:designs')->group(function (): void {
+        Route::post('/', [DesignController::class, 'store']);
+        Route::put('{id}', [DesignController::class, 'update'])->whereUuid('id');
+        Route::delete('{id}', [DesignController::class, 'destroy'])->whereUuid('id');
     });
 });
