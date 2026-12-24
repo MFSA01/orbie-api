@@ -21,11 +21,11 @@ Commands are for PowerShell, run from the repository root.
 php -m | Select-String '^(pdo_pgsql|pgsql|gd|intl|openssl|fileinfo|mbstring)$'   # expect 7 lines
 ```
 
-**2. PostgreSQL 18.** Install it with the EDB installer and note the port. A second PostgreSQL version on the same machine gets a different port (often 5433), so check which one you are talking to:
+**2. PostgreSQL 18.** Install it with the EDB installer and note the port. A second PostgreSQL version on the same machine gets a different port (often 5433, as in `.env.example`), so check which one you are talking to:
 
 ```powershell
 Get-Service *postgres*
-& 'C:\Program Files\PostgreSQL\18\bin\psql.exe' -U postgres -p 5432 -c 'show server_version'
+& 'D:\PostgreSQL\18\bin\psql.exe' -U postgres -p 5433 -c 'show server_version'   # adjust folder and port
 ```
 
 Then create the role and both databases in `psql`:
@@ -79,6 +79,7 @@ Only the variables this project adds or depends on; the rest are Laravel default
 | `DB_USERNAME`, `DB_PASSWORD` 🔒 | Database role | Yes |
 | `SESSION_DOMAIN` | Shared parent domain in production, for example `.example.com`; `null` locally | Production |
 | `SESSION_SECURE_COOKIE` | `true` wherever the API runs over HTTPS | Production |
+| `TRUSTED_PROXIES` | Proxies whose `X-Forwarded-*` headers are believed, comma-separated; needed for correct visitor addresses, rate limits and HTTPS links | Behind a proxy |
 | `FRONTEND_URLS` | Origins allowed by CORS, comma-separated; the first builds share links | Yes |
 | `SANCTUM_STATEFUL_DOMAINS` | The same origins without the scheme, for example `localhost:5173` | Yes |
 | `GOOGLE_CLIENT_ID` | OAuth client whose ID tokens are accepted; must match the frontend's | For Google login |
