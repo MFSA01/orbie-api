@@ -18,14 +18,14 @@ Commands are for PowerShell, run from the repository root.
 **1. PHP and Composer.** Use PHP 8.3+ (for example from Laragon) and Composer 2. `php --ini` shows which `php.ini` is loaded; these extensions must be enabled there:
 
 ```powershell
-php -m | Select-String '^(pdo_pgsql|pgsql|gd|openssl|fileinfo|mbstring)$'   # expect 6 lines
+php -m | Select-String '^(pdo_pgsql|pgsql|gd|intl|openssl|fileinfo|mbstring)$'   # expect 7 lines
 ```
 
-**2. PostgreSQL 18.** Install it with the EDB installer and note the port. A second PostgreSQL version on the same machine gets a different port (often 5433), so check which one you are talking to:
+**2. PostgreSQL 18.** Install it with the EDB installer and note the port. A second PostgreSQL version on the same machine gets a different port (often 5433, as in `.env.example`), so check which one you are talking to:
 
 ```powershell
 Get-Service *postgres*
-& 'C:\Program Files\PostgreSQL\18\bin\psql.exe' -U postgres -p 5432 -c 'show server_version'
+& 'D:\PostgreSQL\18\bin\psql.exe' -U postgres -p 5433 -c 'show server_version'   # adjust folder and port
 ```
 
 Then create the role and both databases in `psql`:
@@ -43,7 +43,10 @@ composer install
 Copy-Item .env.example .env     # skip if .env exists; compare it with .env.example instead
 php artisan key:generate
 # Edit .env: DB_PORT, DB_PASSWORD, and R2_DRIVER=local if you have no R2 keys
-php artisan migrate --seed      # creates the local user test@example.com / password
+php artisan migrate --seed      # loads catalog 1.4.0; outside production also creates test@example.com / password
+php artisan storage:link        # only with R2_DRIVER=local
+php artisan catalog:upload-assets ../orbie-configurator/public
+php artisan user:make-admin you@example.com
 php artisan serve
 ```
 
@@ -76,11 +79,15 @@ Only the variables this project adds or depends on; the rest are Laravel default
 | `DB_USERNAME`, `DB_PASSWORD` 🔒 | Database role | Yes |
 | `SESSION_DOMAIN` | Shared parent domain in production, for example `.example.com`; `null` locally | Production |
 | `SESSION_SECURE_COOKIE` | `true` wherever the API runs over HTTPS | Production |
+| `TRUSTED_PROXIES` | Proxies whose `X-Forwarded-*` headers are believed, comma-separated; needed for correct visitor addresses, rate limits and HTTPS links | Behind a proxy |
 | `FRONTEND_URLS` | Origins allowed by CORS, comma-separated; the first builds share links | Yes |
 | `SANCTUM_STATEFUL_DOMAINS` | The same origins without the scheme, for example `localhost:5173` | Yes |
 | `GOOGLE_CLIENT_ID` | OAuth client whose ID tokens are accepted; must match the frontend's | For Google login |
 | `R2_DRIVER` | `s3` for Cloudflare R2, `local` to store files under `storage/` | No, default `s3` |
 | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` 🔒 | R2 API token | When `R2_DRIVER=s3` |
+| `R2_CATALOG_BUCKET` | Second, **public** bucket for catalog models; the token above needs write access to it | When `R2_DRIVER=s3` |
+| `R2_CATALOG_URL` | Address of that bucket's custom domain, for example `https://cdn.example.com` | For model URLs |
+| `CATALOG_SOURCE` | `database`, or `manifest` to validate designs against the fixture file (used by the tests) | No, default `database` |
 | `R2_BUCKET`, `R2_ENDPOINT` | Private bucket and `https://<account-id>.r2.cloudflarestorage.com` | When `R2_DRIVER=s3` |
 
 ## API Notes (Gate 2A)
@@ -94,6 +101,31 @@ Decisions that refine or differ from the handover spec:
 - **Thumbnails** live in a private bucket under `user-thumbnails/{uuid}.{png|webp}`, without the user id, because signed URLs also appear on public pages. URLs expire after 60 minutes (owner) or 10 minutes (public).
 - **Other people's designs** answer `404`, not `403`.
 - **Errors** are `{ "error": { code, message, details } }`. All codes are in `app/Enums/ErrorCode.php`.
+
+## Catalog and Admin Panel (Gate 3)
+**Setting up a server.** `php artisan migrate --seed` loads the catalog and is safe to repeat: it never overwrites changes made by admins. The 3D models are not in this repository, so upload them once with `php artisan catalog:upload-assets <folder>`, where the folder contains `assets/glb` (`public/` of `orbie-configurator`). The bucket needs a CORS rule that allows `GET` from the site's origin. `php artisan user:make-admin <email>` creates or promotes an admin; the panel is at `/admin`.
+
+**The frontend has catalog `1.4.0 / 2.4.0` built in** and blocks the whole app if the server's catalog differs structurally. Every admin change is therefore compared with the golden fixture and rolled back if the frontend would reject it.
+
+| Admins can change | Fixed until the frontend supports a new version |
+| :--- | :--- |
+| Names, prices, material, sizes, stock, collection, pre-order days | IDs, roles, anchors, chains, model paths |
+| Color names and looks, except white metal parts | Which colors a product has, and its default color |
+| Models behind the existing paths | The list of 18 products; new ones stay drafts |
+| Archive and activate, except default colors | Publishing any other version |
+
+- **`GET /catalog/active`** returns `{ manifest, starterDesignV3, assets, products }`. `manifest` has the exact format of the fixture and **includes archived products**; `products[id].status` says which ones to hide. `assets` maps each model path to its URL, SHA-256 and size.
+- **`GET /catalog/products/{productId}`** returns `{ product, assets, state }`, also for archived products. Drafts answer `404`.
+- **Caching:** 5 minutes on the server, cleared by every admin change, and 5 minutes in browsers. These routes set no cookies. Without an active release they answer `503 CATALOG_UNAVAILABLE`.
+- **Prices** apply immediately, also to saved designs, because designs do not store prices.
+- **Nothing is ever deleted.** Triggers refuse `DELETE` and `TRUNCATE` on the catalog tables, and replaced models stay in the bucket.
+- **`openspout/openspout` is left out** through `replace` in `composer.json`: version 4 has an unfixed vulnerability (GHSA-84qc-g7hh-cwgg). Filament's XLSX export does not work without it.
+
+To check a running server with the frontend's own validator:
+
+```bash
+node tests/Fixtures/parity/check-catalog.mjs ../orbie-configurator http://localhost:8000
+```
 
 ## Keeping the Validator in Step with the Frontend
 `SavedDesignV3Validator` must accept exactly what `restoreSavedDesignV3()` accepts. After the frontend rules or the fixtures change, regenerate the corpus and run the tests:
