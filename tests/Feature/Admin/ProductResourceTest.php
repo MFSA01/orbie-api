@@ -11,6 +11,7 @@ use App\Models\CatalogColor;
 use App\Models\CatalogProduct;
 use App\Models\CatalogProductColor;
 use Illuminate\Http\UploadedFile;
+use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Tests\Fixtures\Glb;
 
@@ -159,6 +160,119 @@ class ProductResourceTest extends AdminPanelTestCase
         $table()->callTableAction('archive', $entry('silver'))->assertNotified('Tidak bisa disimpan');
         $table()->callTableAction('archive', $entry('gold'));
         $this->assertSame([CatalogStatus::Active, CatalogStatus::Archived], [$entry('silver')->status, $entry('gold')->status]);
+    }
+
+    public function test_every_product_is_in_one_category_tab(): void
+    {
+        $tabs = Livewire::test(ListProducts::class)->assertSet('activeTab', 'all')->instance()->getCachedTabs();
+        $this->assertSame(
+            ['all' => 'Semua', 'base' => 'Base', 'connector' => 'Konektor', 'chain' => 'Rantai', 'charm' => 'Charm'],
+            array_map(fn ($tab) => $tab->getLabel(), $tabs),
+        );
+
+        $this->list()->assertCountTableRecords(18);
+        foreach (['base', 'connector', 'chain', 'charm'] as $role) {
+            [$inside, $outside] = CatalogProduct::all()->partition('role', $role);
+            $this->list($role)->assertCanSeeTableRecords($inside)->assertCanNotSeeTableRecords($outside)->assertCountTableRecords($inside->count());
+        }
+
+        $splitRing = $this->product('connector-03-split-ring');
+        $this->assertSame(['base'], $splitRing->additional_roles);
+        $this->list('connector')->assertCanSeeTableRecords([$splitRing]);
+        $this->list('base')->assertCanNotSeeTableRecords([$splitRing]);
+    }
+
+    public function test_names_are_sorted_a_to_z_with_numbers_by_value(): void
+    {
+        $this->assertOrder($this->list('connector'), [
+            'connector-02-figure-8', 'connector-03-split-ring', 'connector-01-jump-ring-6mm', 'connector-01-jump-ring-10mm',
+        ]);
+
+        $names = [
+            'base-01-star-ring' => 'bintang 10', 'base-02-round-spring-ring' => 'Bintang 2', 'base-03-heart-carabiner' => 'BINTANG 1',
+            'base-04-lobster-clasp' => 'apel',
+        ];
+        foreach ($names as $id => $name) {
+            $this->product($id)->update(['name_id' => $name]);
+        }
+        $sorted = ['base-04-lobster-clasp', 'base-03-heart-carabiner', 'base-02-round-spring-ring', 'base-01-star-ring'];
+
+        $this->assertOrder($this->list('base'), $sorted);
+        $this->assertOrder($this->list('base')->sortTable('name_id'), $sorted);
+        $this->assertOrder($this->list('base')->sortTable('name_id', 'desc'), array_reverse($sorted));
+        $this->list()->assertCanSeeTableRecords(array_map($this->product(...), [
+            ...$sorted, 'charm-01-double-starburst', 'connector-01-jump-ring-6mm', 'connector-01-jump-ring-10mm', 'chain-02-plastic-oval',
+        ]), inOrder: true);
+    }
+
+    public function test_categories_are_sorted_in_assembly_order(): void
+    {
+        $byCategory = [
+            ['base-03-heart-carabiner', 'base-01-star-ring', 'base-02-round-spring-ring', 'base-04-lobster-clasp'],
+            ['connector-02-figure-8', 'connector-03-split-ring', 'connector-01-jump-ring-6mm', 'connector-01-jump-ring-10mm'],
+            ['chain-01-metal-extender-4link', 'chain-01-metal-extender-50mm', 'chain-01-metal-extender-70mm', 'chain-02-plastic-oval'],
+            [
+                'charm-01-double-starburst', 'charm-03-mini-star', 'charm-02-crescent-moon-star',
+                'charm-lichera-letter-f', 'charm-lichera-letter-k', 'charm-lichera-letter-o',
+            ],
+        ];
+
+        $this->assertOrder($this->list()->sortTable('role'), array_merge(...$byCategory));
+        $this->assertOrder($this->list()->sortTable('role', 'desc'), array_merge(...array_reverse($byCategory)));
+    }
+
+    public function test_products_without_a_stock_count_are_always_last(): void
+    {
+        foreach (['charm-lichera-letter-k' => 0, 'charm-lichera-letter-f' => 5, 'charm-01-double-starburst' => 5, 'charm-02-crescent-moon-star' => 12] as $id => $stock) {
+            $this->product($id)->update(['stock_qty' => $stock]);
+        }
+        $same = ['charm-01-double-starburst', 'charm-lichera-letter-f'];
+        $uncounted = ['charm-03-mini-star', 'charm-lichera-letter-o'];
+
+        $this->assertOrder($this->list('charm')->sortTable('stock_qty'), ['charm-lichera-letter-k', ...$same, 'charm-02-crescent-moon-star', ...$uncounted]);
+        $this->assertOrder($this->list('charm')->sortTable('stock_qty', 'desc'), ['charm-02-crescent-moon-star', ...$same, 'charm-lichera-letter-k', ...$uncounted]);
+    }
+
+    public function test_search_and_status_filter_work_inside_a_tab(): void
+    {
+        $this->product('charm-03-mini-star')->update(['status' => CatalogStatus::Archived]);
+        $this->product('base-04-lobster-clasp')->update(['status' => CatalogStatus::Archived]);
+
+        // "Base Ring Bintang" matches too, but it is in another tab.
+        $this->assertOrder($this->list('charm')->searchTable('bintang'), ['charm-01-double-starburst', 'charm-03-mini-star', 'charm-02-crescent-moon-star']);
+        $this->assertOrder($this->list('charm')->filterTable('status', 'archived'), ['charm-03-mini-star']);
+        $this->assertOrder($this->list('charm')->filterTable('status', 'active')->searchTable('bintang'), ['charm-01-double-starburst', 'charm-02-crescent-moon-star']);
+        $this->assertSame(['status'], array_keys($this->list()->instance()->getTable()->getFilters()));
+    }
+
+    public function test_sorting_the_list_leaves_the_configurator_order_alone(): void
+    {
+        $order = fn () => CatalogProduct::orderBy('product_id')->pluck('sort_order', 'product_id')->all();
+        $served = fn () => array_column($this->getJson('/api/v1/catalog/active')->assertOk()->json('data.manifest.products'), 'id');
+        $before = $order();
+        $this->assertSame(array_column($this->fixture()['products'], 'id'), $served());
+
+        foreach (['name_id', 'role', 'unit_price_idr', 'stock_qty'] as $column) {
+            $this->list()->sortTable($column)->sortTable($column, 'desc');
+        }
+        cache()->flush();
+
+        $this->assertSame($before, $order());
+        $this->assertSame(array_column($this->fixture()['products'], 'id'), $served());
+    }
+
+    private function list(string $tab = 'all'): Testable
+    {
+        return Livewire::test(ListProducts::class)->set('activeTab', $tab)->loadTable();
+    }
+
+    /**
+     * @param  list<string>  $ids  every product the list should show
+     */
+    private function assertOrder(Testable $list, array $ids): void
+    {
+        $this->assertSame($ids, $list->instance()->getTableRecords()->pluck('product_id')->all());
+        $list->assertCanSeeTableRecords(array_map($this->product(...), $ids), inOrder: true)->assertCountTableRecords(count($ids));
     }
 
     private function product(string $id): CatalogProduct
