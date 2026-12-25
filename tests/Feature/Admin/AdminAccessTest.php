@@ -21,6 +21,12 @@ class AdminAccessTest extends CatalogTestCase
         $this->get('/admin/login')->assertOk();
     }
 
+    public function test_the_login_page_links_to_the_site_icon(): void
+    {
+        $this->get('/admin/login')->assertOk()->assertSee('<link rel="icon" href="'.asset('favicon.svg').'"', false);
+        $this->assertFileExists(public_path('favicon.svg'));
+    }
+
     #[DataProvider('environments')]
     public function test_only_admins_can_open_the_panel(string $environment): void
     {
