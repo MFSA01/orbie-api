@@ -3,7 +3,7 @@
 - **Version:** 1.0 | **Date:** 24 Desember 2026 (WIB)
 - **Authority:** Project Owner (`mpnabil95`) — Architecture Direction `PROD-ARCH-01`
 - **Repositories:**
-  - Backend (Private): `orbie-api` (Laravel 11/12 + FilamentPHP v3+ + PostgreSQL 18 + Cloudflare R2)
+  - Backend (Private): `orbie-api` (Laravel 13 + FilamentPHP v3+ + PostgreSQL 18 + Cloudflare R2)
   - Frontend (Public): `https://github.com/mpnabil95/orbie-configurator` (Baseline `main`: commit `b9ed8f5`, tag `cr-studio-02`, contract `2.4.0 / 1.4.0`)
 
 ---

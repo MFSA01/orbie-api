@@ -1,6 +1,6 @@
 # ORBIÉ × LICHÉRA — Backend API & Admin Panel (`orbie-api`)
 
-Private backend repository for ORBIÉ × LICHÉRA (Laravel 11/12 + FilamentPHP + PostgreSQL 18 + Cloudflare R2).
+Private backend repository for ORBIÉ × LICHÉRA (Laravel 13 + FilamentPHP + PostgreSQL 18 + Cloudflare R2).
 
 ## Mandatory Reading Before Any Work
 1. `CLAUDE.md` — Execution workflow, technical guardrails, and verification gates.
@@ -8,6 +8,97 @@ Private backend repository for ORBIÉ × LICHÉRA (Laravel 11/12 + FilamentPHP +
 3. `docs/fixtures/` — Golden fixtures (`2.4.0 / 1.4.0`) from `orbie-configurator` (`b9ed8f5`, tag `cr-studio-02`).
 
 ## Delivery Gates
-- **Gate 2A (`orbie-api`):** Laravel setup, PostgreSQL 18 (`users`, `saved_designs`), Sanctum + Google OAuth, Cloudflare R2 thumbnails, optimistic locking (`revision_token`), `import-local`, share links, and Pest/PHPUnit tests.
+- **Gate 2A (`orbie-api`):** Laravel setup, PostgreSQL 18 (`users`, `saved_designs`), Sanctum + Google OAuth, Cloudflare R2 thumbnails, optimistic locking (`revision_token`), `import-local`, share links, and PHPUnit tests.
 - **Gate 2B (`orbie-configurator`):** `LaravelApiDesignRepository`, Login UI, explicit Guest-to-Cloud sync dialog, and `/design/:shareCode`.
 - **Gate 3 (`orbie-api` + `orbie-configurator`):** Dynamic catalog + FilamentPHP Admin + `CatalogV140Seeder` + soft-delete `archived` + `/api/v1/catalog/active`.
+
+## Local Setup (Windows)
+Commands are for PowerShell, run from the repository root.
+
+**1. PHP and Composer.** Use PHP 8.3+ (for example from Laragon) and Composer 2. `php --ini` shows which `php.ini` is loaded; these extensions must be enabled there:
+
+```powershell
+php -m | Select-String '^(pdo_pgsql|pgsql|gd|openssl|fileinfo|mbstring)$'   # expect 6 lines
+```
+
+**2. PostgreSQL 18.** Install it with the EDB installer and note the port. A second PostgreSQL version on the same machine gets a different port (often 5433), so check which one you are talking to:
+
+```powershell
+Get-Service *postgres*
+& 'C:\Program Files\PostgreSQL\18\bin\psql.exe' -U postgres -p 5432 -c 'show server_version'
+```
+
+Then create the role and both databases in `psql`:
+
+```sql
+CREATE ROLE orbie LOGIN PASSWORD '...';
+CREATE DATABASE orbie_api OWNER orbie;
+CREATE DATABASE orbie_api_test OWNER orbie;
+```
+
+**3. Application.**
+
+```powershell
+composer install
+Copy-Item .env.example .env     # skip if .env exists; compare it with .env.example instead
+php artisan key:generate
+# Edit .env: DB_PORT, DB_PASSWORD, and R2_DRIVER=local if you have no R2 keys
+php artisan migrate --seed      # creates the local user test@example.com / password
+php artisan serve
+```
+
+Open the frontend on `http://localhost:5173`, not `http://127.0.0.1:5173`; the session cookie is tied to `localhost`.
+
+**4. Tests.** They use their own database and a git-ignored `.env.testing`:
+
+```powershell
+Copy-Item .env .env.testing     # then set APP_ENV=testing and DB_DATABASE=orbie_api_test
+php artisan config:clear
+php artisan migrate:fresh --seed --env=testing
+php artisan test
+./vendor/bin/pint --test
+```
+
+`migrate:fresh`, `migrate:refresh`, `migrate:reset`, `migrate:rollback` and `db:wipe` refuse to run unless the database name ends in `_test`.
+
+## Environment Variables
+Only the variables this project adds or depends on; the rest are Laravel defaults. Never commit real values. Secrets are marked 🔒.
+
+| Variable | Purpose | Required |
+| :--- | :--- | :--- |
+| `APP_KEY` 🔒 | Encrypts cookies and sessions; set by `php artisan key:generate` | Yes |
+| `APP_ENV` | `local`, `testing` or `production`; dev login exists only in the first two | Yes |
+| `APP_DEBUG` | Must be `false` in production | Yes |
+| `APP_URL` | Base URL of this API, for example `http://localhost:8000` | Yes |
+| `DB_CONNECTION` | Always `pgsql` | Yes |
+| `DB_HOST`, `DB_PORT` | PostgreSQL 18 server | Yes |
+| `DB_DATABASE` | `orbie_api`, or `orbie_api_test` in `.env.testing` | Yes |
+| `DB_USERNAME`, `DB_PASSWORD` 🔒 | Database role | Yes |
+| `SESSION_DOMAIN` | Shared parent domain in production, for example `.example.com`; `null` locally | Production |
+| `SESSION_SECURE_COOKIE` | `true` wherever the API runs over HTTPS | Production |
+| `FRONTEND_URLS` | Origins allowed by CORS, comma-separated; the first builds share links | Yes |
+| `SANCTUM_STATEFUL_DOMAINS` | The same origins without the scheme, for example `localhost:5173` | Yes |
+| `GOOGLE_CLIENT_ID` | OAuth client whose ID tokens are accepted; must match the frontend's | For Google login |
+| `R2_DRIVER` | `s3` for Cloudflare R2, `local` to store files under `storage/` | No, default `s3` |
+| `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` 🔒 | R2 API token | When `R2_DRIVER=s3` |
+| `R2_BUCKET`, `R2_ENDPOINT` | Private bucket and `https://<account-id>.r2.cloudflarestorage.com` | When `R2_DRIVER=s3` |
+
+## API Notes (Gate 2A)
+Decisions that refine or differ from the handover spec:
+
+- **Login:** send `{ "id_token" }` to `POST /auth/google`; the OAuth `code` flow is not supported. `POST /auth/dev-login` (email and password) exists only in `local` and `testing`.
+- **Session:** call `GET /sanctum/csrf-cookie` first, then send credentials and `X-XSRF-TOKEN`. In production the frontend and the API must share a parent domain, or browsers may drop the cookie.
+- **Bodies are JSON only.** Limits: 512 KiB per save, 2.5 MiB per import.
+- **`PUT /designs/{id}`:** no revision token gives `428 REVISION_REQUIRED`; a stale one gives `409`. Leave out `thumbnailBase64` to keep the image, send `null` to remove it.
+- **`import-local`:** each item needs `localRevisionToken`, the slot's `revisionToken` in IndexedDB. Resending an item returns the same design with `alreadyImported: true`. Response entries are `{ index, localSlotId, alreadyImported, design }` and `{ index, localSlotId, error }`.
+- **Thumbnails** live in a private bucket under `user-thumbnails/{uuid}.{png|webp}`, without the user id, because signed URLs also appear on public pages. URLs expire after 60 minutes (owner) or 10 minutes (public).
+- **Other people's designs** answer `404`, not `403`.
+- **Errors** are `{ "error": { code, message, details } }`. All codes are in `app/Enums/ErrorCode.php`.
+
+## Keeping the Validator in Step with the Frontend
+`SavedDesignV3Validator` must accept exactly what `restoreSavedDesignV3()` accepts. After the frontend rules or the fixtures change, regenerate the corpus and run the tests:
+
+```bash
+node tests/Fixtures/parity/generate.mjs ../orbie-configurator
+php artisan test --filter=ValidatorParity
+```
