@@ -25,6 +25,8 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 
 class ProductResource extends Resource
 {
@@ -38,7 +40,8 @@ class ProductResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCube;
 
-    private const ROLES = ['base' => 'Base', 'connector' => 'Konektor', 'chain' => 'Rantai', 'charm' => 'Charm'];
+    /** In the order the admin lists them. */
+    public const ROLES = ['base' => 'Base', 'connector' => 'Konektor', 'chain' => 'Rantai', 'charm' => 'Charm'];
 
     public static function form(Schema $schema): Schema
     {
@@ -93,19 +96,30 @@ class ProductResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->defaultSort('sort_order')
+            // Only for this list. The configurator keeps using sort_order.
+            // Filament also adds this order behind every other column, so equal values stay sorted by name.
+            ->defaultSort('name_id')
             ->paginated([25, 50])
             ->columns([
                 TextColumn::make('name_id')->label('Nama')->description(fn (CatalogProduct $record) => $record->product_id)
-                    ->searchable(['name_id', 'name_en', 'product_id']),
-                TextColumn::make('role')->label('Jenis')->formatStateUsing(fn (string $state) => self::ROLES[$state]),
+                    ->searchable(['name_id', 'name_en', 'product_id'])
+                    // Pads numbers to ten digits, so that 6 mm comes before 10 mm.
+                    ->sortable(query: fn (Builder $query, string $direction) => $query->orderBy(DB::raw(
+                        "regexp_replace(regexp_replace(lower(name_id), '(\\d+)', '0000000000\\1', 'g'), '0*(\\d{10})', '\\1', 'g')",
+                    ), $direction)),
+                TextColumn::make('role')->label('Jenis')->formatStateUsing(fn (string $state) => self::ROLES[$state])
+                    // Filament only passes "asc" or "desc".
+                    ->sortable(query: fn (Builder $query, string $direction) => $query->orderByRaw(
+                        "array_position(string_to_array(?, ','), role) $direction", [implode(',', array_keys(self::ROLES))],
+                    )),
                 TextColumn::make('unit_price_idr')->label('Harga')->sortable()
                     ->formatStateUsing(fn (int $state) => 'Rp '.number_format($state, 0, ',', '.')),
-                TextColumn::make('stock_qty')->label('Stok')->placeholder('Tidak dihitung')->sortable(),
+                TextColumn::make('stock_qty')->label('Stok')->placeholder('Tidak dihitung')
+                    // Products without a stock count stay last in both directions.
+                    ->sortable(query: fn (Builder $query, string $direction) => $query->orderBy(DB::raw('stock_qty IS NULL'))->orderBy('stock_qty', $direction)),
                 CatalogActions::statusColumn(),
             ])
             ->filters([
-                SelectFilter::make('role')->label('Jenis')->options(self::ROLES),
                 SelectFilter::make('status')->options(['draft' => 'Draf', 'active' => 'Aktif', 'archived' => 'Arsip']),
             ])
             ->recordActions([EditAction::make(), ...CatalogActions::archiving()]);

@@ -28,6 +28,7 @@ class AdminPanelProvider extends PanelProvider
             ->path('admin')
             ->login()
             ->brandName('ORBIÉ Admin')
+            ->favicon(asset('favicon.svg'))
             ->colors(['primary' => Color::Amber])
             // Only the panel is Indonesian; API messages keep the application locale.
             ->bootUsing(fn () => app()->setLocale('id'))
