@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Catalog;
 
-use Database\Seeders\CatalogV140Seeder;
+use Database\Seeders\CatalogV150Seeder;
 use Illuminate\Support\Facades\Storage;
 
 trait UsesDatabaseCatalog
@@ -11,6 +11,6 @@ trait UsesDatabaseCatalog
     {
         config(['catalog.source' => 'database', 'filesystems.disks.r2_catalog.url' => 'https://cdn.example.test']);
         Storage::fake('r2_catalog', ['url' => 'https://cdn.example.test']);
-        $this->seed(CatalogV140Seeder::class);
+        $this->seed(CatalogV150Seeder::class);
     }
 }

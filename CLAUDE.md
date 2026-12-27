@@ -2,8 +2,8 @@
 
 ## 1. Project Identity & Multi-Repo Architecture
 - **Repository:** `orbie-api` (**PRIVATE** — Backend REST API & Admin Panel for ORBIÉ × LICHÉRA 3D DIY Bag Charm Configurator).
-- **Companion Frontend Repo:** `https://github.com/mpnabil95/orbie-configurator` (**PUBLIC** — React 19 + R3F + Three.js + Vite + TypeScript; baseline `main` at `b9ed8f5`, tag `cr-studio-02`, contract `2.4.0 / 1.4.0`).
-- **Authoritative Spec:** Always read `docs/HANDOVER_FASE_2_3_SPEC.md` and golden fixtures in `docs/fixtures/` (`real-assets-v1_manifest.json` & `real-assets-v1_starter_v3.json`) before planning or coding.
+- **Companion Frontend Repo:** `https://github.com/mpnabil95/orbie-configurator` (**PUBLIC** — React 19 + R3F + Three.js + Vite + TypeScript; contract: fixture `2.5.0`, catalog `1.5.0`, 41 products including LICHÉRA A–Z).
+- **Authoritative Spec:** Always read `docs/HANDOVER_FASE_2_3_SPEC.md` and golden fixtures in `docs/fixtures/` (`real-assets-v1_manifest.json` & `real-assets-v1_starter_v3.json`) before planning or coding. `docs/fixtures/v1.4.0/` holds the superseded catalog and is used only by the upgrade tests.
 
 ## 2. Tech Stack & Conventions
 - **Runtime:** PHP 8.3/8.4, Laravel 13, Composer.
@@ -19,8 +19,8 @@
 3. **Gate-by-Gate Delivery:** Never merge Phase 2 and Phase 3 into one giant PR. Deliver and verify strictly in order:
    - **Gate 2A:** Backend Auth + Cloud Save + R2 Thumbnails + Share Links (`orbie-api`).
    - **Gate 2B:** Frontend `LaravelApiDesignRepository` + Login/Sync UI + `/design/:shareCode` (`orbie-configurator` PR).
-   - **Gate 3:** Dynamic Catalog PostgreSQL + FilamentPHP Admin + `/api/v1/catalog/active` (Non-A–Z; schema extensible for future A–Z).
-4. **No Unapproved Scope Creep:** Do NOT build Phase 4 Checkout/Payment/Shipping/Production Tickets, do NOT build 26-letter A–Z 3D shaders/InstancedMesh, and do NOT run `git push --force` to `main`.
+   - **Gate 3:** Dynamic Catalog PostgreSQL + FilamentPHP Admin + `/api/v1/catalog/active` (started without A–Z; the A–Z catalog data was approved and added with catalog `1.5.0`).
+4. **No Unapproved Scope Creep:** Do NOT build Phase 4 Checkout/Payment/Shipping/Production Tickets, do NOT build 26-letter A–Z 3D shaders/InstancedMesh (the A–Z catalog data itself is in scope), and do NOT run `git push --force` to `main`.
 
 ## 4. Non-Negotiable Technical & Security Guardrails
 - **Zero Secrets in Git:** NEVER commit `.env`, R2 keys, Google OAuth secrets, DB passwords, or SQL dumps. Maintain `.env.example` with blank placeholders only.

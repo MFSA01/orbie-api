@@ -7,7 +7,7 @@ use App\Catalog\Product;
 
 /**
  * Port of the product-specific placement rules in orbie-configurator
- * src/domain/semanticGraph.ts (tag cr-studio-02). Keep both in step:
+ * src/domain/semanticGraph.ts (catalog 1.5.0). Keep both in step:
  * tests/Fixtures/parity compares the two implementations.
  */
 final class BridgeRules
@@ -21,12 +21,6 @@ final class BridgeRules
         'chain-01-metal-extender-4link' => 4,
         'chain-01-metal-extender-50mm' => 14,
         'chain-01-metal-extender-70mm' => 19,
-    ];
-
-    private const RESIN_COLORS = [
-        'charm-lichera-letter-k' => ['lichera-mystic-veil', 'lichera-violet-allure'],
-        'charm-lichera-letter-o' => ['lichera-dreamy-cloud'],
-        'charm-lichera-letter-f' => ['lichera-dark-galaxy'],
     ];
 
     public static function isOutput(Product $product, Anchor $anchor): bool
@@ -60,12 +54,13 @@ final class BridgeRules
 
     public static function isResin(string $productId): bool
     {
-        return isset(self::RESIN_COLORS[$productId]);
+        return Product::isLicheraLetter($productId);
     }
 
-    public static function requiresLargeBridge(string $parentId, string $anchorId, string $childId, string $colorId): bool
+    /** Every design of a letter has the same shape, so the color does not matter. */
+    public static function requiresLargeBridge(string $parentId, string $anchorId, string $childId): bool
     {
-        if (! in_array($colorId, self::RESIN_COLORS[$childId] ?? [], true)) {
+        if (! self::isResin($childId)) {
             return false;
         }
 
@@ -75,15 +70,6 @@ final class BridgeRules
                 && (int) $slot[1] < self::LAST_METAL_SLOT[$parentId];
         }
 
-        if ($parentId !== 'chain-02-plastic-oval') {
-            return false;
-        }
-
-        return match ($anchorId) {
-            'link-01-left', 'link-01-right', 'link-02-left', 'link-02-right' => true,
-            'link-03-left' => $colorId !== 'lichera-violet-allure',
-            'link-03-right' => in_array($colorId, ['lichera-dreamy-cloud', 'lichera-dark-galaxy'], true),
-            default => false,
-        };
+        return $parentId === 'chain-02-plastic-oval' && preg_match('/^link-0[123]-(left|right)$/D', $anchorId) === 1;
     }
 }

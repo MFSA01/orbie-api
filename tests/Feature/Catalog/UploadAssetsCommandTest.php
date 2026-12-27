@@ -25,7 +25,7 @@ class UploadAssetsCommandTest extends CatalogTestCase
                 File::ensureDirectoryExists(dirname("$this->folder/{$file['glb_path']}"));
                 File::put("$this->folder/{$file['glb_path']}", $bytes);
                 $sha256 = hash('sha256', $bytes);
-                $files[$file['glb_path']] = ['glb_path' => $file['glb_path'], 'glb_r2_key' => "assets/v1.4.0/$sha256.glb", 'byte_size' => strlen($bytes), 'sha256' => $sha256];
+                $files[$file['glb_path']] = ['glb_path' => $file['glb_path'], 'glb_r2_key' => "assets/v1.5.0/$sha256.glb", 'byte_size' => strlen($bytes), 'sha256' => $sha256];
             }
             $main = $files[$product->glb_path];
             $product->update([
@@ -43,17 +43,17 @@ class UploadAssetsCommandTest extends CatalogTestCase
 
     public function test_it_uploads_every_model_once_and_can_be_repeated(): void
     {
-        $this->artisan('catalog:upload-assets', ['folder' => $this->folder])->expectsOutputToContain('17 diunggah, 0 sudah ada')->assertSuccessful();
+        $this->artisan('catalog:upload-assets', ['folder' => $this->folder])->expectsOutputToContain('39 diunggah, 0 sudah ada')->assertSuccessful();
 
         $disk = Storage::disk('r2_catalog');
-        $this->assertCount(17, $disk->allFiles());
+        $this->assertCount(39, $disk->allFiles());
         foreach (CatalogProduct::all() as $product) {
             foreach ($product->files() as $file) {
                 $this->assertSame($file['sha256'], hash('sha256', $disk->get($file['glb_r2_key'])));
             }
         }
 
-        $this->artisan('catalog:upload-assets', ['folder' => $this->folder])->expectsOutputToContain('0 diunggah, 17 sudah ada')->assertSuccessful();
+        $this->artisan('catalog:upload-assets', ['folder' => $this->folder])->expectsOutputToContain('0 diunggah, 39 sudah ada')->assertSuccessful();
     }
 
     public function test_a_different_or_missing_file_is_reported_and_not_uploaded(): void
@@ -64,9 +64,9 @@ class UploadAssetsCommandTest extends CatalogTestCase
         $this->artisan('catalog:upload-assets', ['folder' => $this->folder])
             ->expectsOutputToContain('assets/glb/Base_01.glb')
             ->expectsOutputToContain('assets/glb/Base_02.glb')
-            ->expectsOutputToContain('15 diunggah')
+            ->expectsOutputToContain('37 diunggah')
             ->assertFailed();
 
-        $this->assertCount(15, Storage::disk('r2_catalog')->allFiles());
+        $this->assertCount(37, Storage::disk('r2_catalog')->allFiles());
     }
 }

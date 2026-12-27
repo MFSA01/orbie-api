@@ -25,7 +25,7 @@ class DatabaseCatalogProviderTest extends CatalogTestCase
     {
         CatalogProduct::query()->update(['status' => CatalogStatus::Archived]);
 
-        $this->assertCount(18, $this->app->make(CatalogProvider::class)->active()->products);
+        $this->assertCount(41, $this->app->make(CatalogProvider::class)->active()->products);
     }
 
     public function test_without_an_active_release_saving_reports_an_unavailable_catalog(): void

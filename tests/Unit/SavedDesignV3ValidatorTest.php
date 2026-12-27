@@ -296,7 +296,12 @@ class SavedDesignV3ValidatorTest extends TestCase
             ['chain-01-metal-extender-4link', 'gold', 'link-01', $k, 'lichera-mystic-veil', true],
             ['chain-01-metal-extender-4link', 'gold', 'link-04', $k, 'lichera-mystic-veil', false],
             ['chain-02-plastic-oval', 'hitam', 'link-03-left', $k, 'lichera-mystic-veil', true],
-            ['chain-02-plastic-oval', 'hitam', 'link-03-left', $k, 'lichera-violet-allure', false],
+            ['chain-02-plastic-oval', 'hitam', 'link-03-left', $k, 'lichera-violet-allure', true],
+            ['chain-02-plastic-oval', 'hitam', 'link-03-right', 'charm-lichera-letter-a', 'lichera-frozen', true],
+            ['chain-02-plastic-oval', 'hitam', 'link-04-left', $k, 'lichera-mystic-veil', false],
+            ['chain-01-metal-extender-50mm', 'gold', 'link-13', 'charm-lichera-letter-z', 'lichera-golden-crystal', true],
+            ['chain-01-metal-extender-50mm', 'gold', 'link-14', 'charm-lichera-letter-z', 'lichera-golden-crystal', false],
+            ['chain-01-metal-extender-70mm', 'gold', 'link-18', 'charm-lichera-letter-f', 'lichera-dreamy-cloud', true],
             ['chain-02-plastic-oval', 'hitam', 'link-01-left', 'charm-03-mini-star', 'silver', false],
         ];
     }
@@ -320,6 +325,7 @@ class SavedDesignV3ValidatorTest extends TestCase
         ]);
 
         $this->assertSame(['RESIN_SIBLING_LIMIT', 'RESIN_SIBLING_LIMIT'], $this->codes($build(['y', 'charm-lichera-letter-f', 'lichera-dark-galaxy'])));
+        $this->assertSame(['RESIN_SIBLING_LIMIT', 'RESIN_SIBLING_LIMIT'], $this->codes($build(['y', 'charm-lichera-letter-a', 'lichera-frozen'])));
         $this->assertSame([], $this->codes($build(['y', 'charm-03-mini-star', 'silver'])));
     }
 

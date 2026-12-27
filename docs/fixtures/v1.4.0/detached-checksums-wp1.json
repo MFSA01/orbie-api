@@ -1,0 +1,168 @@
+{
+  "schema": "orbie-detached-checksums-wp1-v1",
+  "decisionId": "ASSET-STAGE-01",
+  "approvedDateWib": "2026-12-22",
+  "catalogId": "real-assets-v1",
+  "catalogVersion": "1.4.0",
+  "starterId": "bag-charm-real-asset-starter",
+  "fixtureVersion": "2.4.0",
+  "designSchemaVersion": 3,
+  "status": "REVIEW_ONLY_WP1_STAGING",
+  "sourceImmutabilityNote": "Option B controlled polish with detached byte verification.",
+  "totalStagedFiles": 19,
+  "totalGlbBytes": 3750948,
+  "files": [
+    {
+      "stagingPath": "real-assets-v1/real-assets-v1_manifest.json",
+      "repoTargetPath": "src/data/fixtures/real-assets-v1/real-assets-v1_manifest.json",
+      "bytes": 62926,
+      "revision": "CR-STUDIO-01",
+      "sha256": "2e752889d4cf84817d8768bf1673907dc7f491c9d276ac2f33fcd5eebcf009fe",
+      "role": "manifest"
+    },
+    {
+      "stagingPath": "real-assets-v1/real-assets-v1_starter_v3.json",
+      "repoTargetPath": "src/data/fixtures/real-assets-v1/real-assets-v1_starter_v3.json",
+      "bytes": 2188,
+      "revision": "CR-STUDIO-01",
+      "sha256": "6b4d026f56a717b2bb40d4c69c374c5691467aa5f33fd02dba2f3f2c1a65acbe",
+      "role": "starter-v3"
+    },
+    {
+      "stagingPath": "public/assets/glb/Base_01.glb",
+      "repoTargetPath": "public/assets/glb/Base_01.glb",
+      "bytes": 616344,
+      "revision": "historical",
+      "sha256": "88422e11a447f3afb0a8da7e0e2cbb1ac65d5a5bfd20ef2c8195234014774a5f",
+      "role": "glb"
+    },
+    {
+      "stagingPath": "public/assets/glb/Base_02.glb",
+      "repoTargetPath": "public/assets/glb/Base_02.glb",
+      "bytes": 521108,
+      "revision": "historical",
+      "sha256": "0132cbba10092da57ed77a9575674a627cdeb974826c277a0afa65c220720bb9",
+      "role": "glb"
+    },
+    {
+      "stagingPath": "public/assets/glb/Base_03.glb",
+      "repoTargetPath": "public/assets/glb/Base_03.glb",
+      "bytes": 837372,
+      "revision": "historical",
+      "sha256": "7f5e4322ab0237bc8ae84ec1ca1ae4e0f98d0389627456d6a36d625334b5d3c3",
+      "role": "glb"
+    },
+    {
+      "stagingPath": "public/assets/glb/Charm_01.glb",
+      "repoTargetPath": "public/assets/glb/Charm_01.glb",
+      "bytes": 79712,
+      "revision": "historical",
+      "sha256": "56847f3cb60731a6d7d72d7e699c0f3561a9a7455148fd02ad21439b1d89e0ec",
+      "role": "glb"
+    },
+    {
+      "stagingPath": "public/assets/glb/Charm_02.glb",
+      "repoTargetPath": "public/assets/glb/Charm_02.glb",
+      "bytes": 324940,
+      "revision": "historical",
+      "sha256": "2c3c100cbb4db546fcbfeb11f9795897a88d8771c974bab6efe59a25487b9440",
+      "role": "glb"
+    },
+    {
+      "stagingPath": "public/assets/glb/Charm_03.glb",
+      "repoTargetPath": "public/assets/glb/Charm_03.glb",
+      "bytes": 183876,
+      "revision": "historical",
+      "sha256": "ad8d56ed0d3c0cc3fe176e4ead8ac983be07e64647a04d5df3e7700d4aa583b0",
+      "role": "glb"
+    },
+    {
+      "stagingPath": "public/assets/glb/Chain_01_Link.glb",
+      "repoTargetPath": "public/assets/glb/Chain_01_Link.glb",
+      "bytes": 18512,
+      "revision": "CR-ASSET-03",
+      "sha256": "c1619093371ffb4d85f801ff8e154894dd6bd374e84dae8b40430dbcf46f9b0b",
+      "role": "glb"
+    },
+    {
+      "stagingPath": "public/assets/glb/Chain_02_Link.glb",
+      "repoTargetPath": "public/assets/glb/Chain_02_Link.glb",
+      "bytes": 31184,
+      "revision": "CR-ASSET-03",
+      "sha256": "6ca424c075195e12e750322cbf1adada512d6730079c485fd1bca19bd1ee8acf",
+      "role": "glb"
+    },
+    {
+      "stagingPath": "Base_04_LobsterClasp.glb",
+      "repoTargetPath": "public/assets/glb/Base_04_LobsterClasp.glb",
+      "revision": "Option B",
+      "role": "glb",
+      "bytes": 102988,
+      "sha256": "fc0cd8404c7e204af5d861334f8e04a6995f92cca148f9fb9638aa130b7f73db"
+    },
+    {
+      "stagingPath": "Charm_04_Lichera_F_DarkGalaxy.glb",
+      "repoTargetPath": "public/assets/glb/Charm_04_Lichera_F_DarkGalaxy.glb",
+      "revision": "Option B",
+      "role": "glb",
+      "bytes": 159864,
+      "sha256": "08d7ef061ae07b1ae1861bfb7ed6fcafca8216ac860550e05ea3095df05e04c0"
+    },
+    {
+      "stagingPath": "Charm_04_Lichera_K_MysticVeil.glb",
+      "repoTargetPath": "public/assets/glb/Charm_04_Lichera_K_MysticVeil.glb",
+      "revision": "Option B",
+      "role": "glb",
+      "bytes": 369220,
+      "sha256": "c59f1e14edb9ff8d0ab5980762dcd3b012633b1c3ce6cc17470738974ae1f752"
+    },
+    {
+      "stagingPath": "Charm_04_Lichera_K_VioletAllure.glb",
+      "repoTargetPath": "public/assets/glb/Charm_04_Lichera_K_VioletAllure.glb",
+      "revision": "Option B",
+      "role": "glb",
+      "bytes": 113672,
+      "sha256": "fc01dfa6ab4650793703677288fc2c581af0f9285f2de77810657a1333e11918"
+    },
+    {
+      "stagingPath": "Charm_04_Lichera_O_DreamyCloud.glb",
+      "repoTargetPath": "public/assets/glb/Charm_04_Lichera_O_DreamyCloud.glb",
+      "revision": "Option B",
+      "role": "glb",
+      "bytes": 181128,
+      "sha256": "efa19db0ce4e7e82baa9af180706b367d7c3332e52ecc49e6116236734f5643d"
+    },
+    {
+      "stagingPath": "Connector_01_10mm.glb",
+      "repoTargetPath": "public/assets/glb/Connector_01_10mm.glb",
+      "revision": "Option B",
+      "role": "glb",
+      "bytes": 32944,
+      "sha256": "cfc4c1f008ca67518e94b67c9548661fad98602442f9d19268110b67e3bac1db"
+    },
+    {
+      "stagingPath": "Connector_01_6mm.glb",
+      "repoTargetPath": "public/assets/glb/Connector_01_6mm.glb",
+      "revision": "Option B",
+      "role": "glb",
+      "bytes": 32948,
+      "sha256": "2749ab81670557d69b09fc00adaf47fd617c8d23f6d861e456fc2c4ca1917742"
+    },
+    {
+      "stagingPath": "Connector_02_Figure8.glb",
+      "repoTargetPath": "public/assets/glb/Connector_02_Figure8.glb",
+      "revision": "Option B",
+      "role": "glb",
+      "bytes": 59796,
+      "sha256": "28603d562e85e1582a61f7c09a41a7591935ab8d3c36947122d975df98db89fb"
+    },
+    {
+      "stagingPath": "Connector_03_SplitRing.glb",
+      "repoTargetPath": "public/assets/glb/Connector_03_SplitRing.glb",
+      "revision": "Option B",
+      "role": "glb",
+      "bytes": 85340,
+      "sha256": "abf9a617cd2bebb8fbb2ee2c5ae1307cdc6fdcd45b61d0ed0dcc3491a0855a74"
+    }
+  ]
+}

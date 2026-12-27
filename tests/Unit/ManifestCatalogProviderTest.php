@@ -11,14 +11,14 @@ class ManifestCatalogProviderTest extends TestCase
     {
         $catalog = $this->app->make(CatalogProvider::class)->active();
 
-        $this->assertCount(18, $catalog->products);
-        $this->assertSame(74, array_sum(array_map(fn ($p) => count($p->anchors), $catalog->products)));
+        $this->assertCount(41, $catalog->products);
+        $this->assertSame(97, array_sum(array_map(fn ($p) => count($p->anchors), $catalog->products)));
         $this->assertSame([
             'designSchemaVersion' => 3,
             'starterId' => 'bag-charm-real-asset-starter',
-            'fixtureVersion' => '2.4.0',
+            'fixtureVersion' => '2.5.0',
             'catalogId' => 'real-assets-v1',
-            'catalogVersion' => '1.4.0',
+            'catalogVersion' => '1.5.0',
         ], $catalog->identities);
         $this->assertTrue($catalog->products['connector-03-split-ring']->canBeBase());
         $this->assertFalse($catalog->products['connector-02-figure-8']->canBeBase());

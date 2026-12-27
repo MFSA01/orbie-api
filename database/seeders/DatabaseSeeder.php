@@ -12,7 +12,7 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        $this->call(CatalogV140Seeder::class);
+        $this->call(CatalogV150Seeder::class);
 
         // The factory password is public knowledge, so this user must never exist in production.
         if (app()->environment('local', 'testing')) {

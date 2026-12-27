@@ -37,7 +37,7 @@ class DesignCrudTest extends TestCase
         $response = $this->postJson('/api/v1/designs', ['displayName' => 'Gantungan Emas', 'payloadV3' => $this->starterDesign()])
             ->assertStatus(201)
             ->assertJsonPath('data.displayName', 'Gantungan Emas')
-            ->assertJsonPath('data.catalogVersionSnapshot', '1.4.0')
+            ->assertJsonPath('data.catalogVersionSnapshot', '1.5.0')
             ->assertJsonPath('data.thumbnailUrl', null)
             ->assertJsonPath('data.isPublicShare', false);
 

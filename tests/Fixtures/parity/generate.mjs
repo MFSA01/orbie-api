@@ -114,11 +114,17 @@ function mutate([instances, attachments]) {
   return [i, a];
 }
 
-// 1. Every chain slot x ring size x resin visual (the large-bridge table).
-const resins = products.filter(p => p.id.startsWith('charm-lichera-')).flatMap(p => p.allowedColors.map(c => [p.id, c.colorId]));
+// 1. Every chain slot x ring size x resin letter (the large-bridge table), and every design of one letter.
+// All 286 letter and design pairs would give 30,000 cases, so the designs take turns over the other letters.
+const letters = products.filter(p => p.series);
+let turn = 0;
 for (const chain of products.filter(p => p.role === 'chain')) {
   for (const anchor of chain.anchors) {
     for (const ring of ['connector-01-jump-ring-6mm', 'connector-01-jump-ring-10mm']) {
+      const resins = [
+        ...letters.map(p => [p.id, p.allowedColors[turn++ % p.allowedColors.length].colorId]),
+        ...letters[0].allowedColors.map(c => [letters[0].id, c.colorId]),
+      ];
       for (const [charm, visual] of resins) {
         record(
           [['instance-base', 'base-04-lobster-clasp', 'gold'], ['c', chain.id, chain.defaultColorId], ['r', ring, 'gold'], ['x', charm, visual]],

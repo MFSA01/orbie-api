@@ -17,6 +17,12 @@ final readonly class Product
         public array $anchors,
     ) {}
 
+    /** The LICHÉRA resin letters, by id, because admins can change every other hint. */
+    public static function isLicheraLetter(string $productId): bool
+    {
+        return preg_match('/^charm-lichera-letter-[a-z]$/D', $productId) === 1;
+    }
+
     public function canBeBase(): bool
     {
         return $this->role === 'base' || in_array('base', $this->allowedRoles, true);

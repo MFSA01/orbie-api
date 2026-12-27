@@ -17,6 +17,8 @@ use Illuminate\Support\Collection;
  */
 class ManifestAssembler
 {
+    public const LICHERA_SERIES = 'lichera-artisan';
+
     /**
      * @return array<string, mixed>
      */
@@ -80,8 +82,9 @@ class ManifestAssembler
             'anchors' => $product->anchors,
             // The frontend rejects these keys when they are present but empty.
             ...($product->chain_links === null ? [] : ['chainLinks' => $product->chain_links]),
-            ...($product->variant_paths === null ? [] : ['variantPaths' => array_map(fn (array $v) => $v['glb_path'], $product->variant_paths)]),
+            ...($product->variants() === null ? [] : ['variantPaths' => array_map(fn (array $v) => $v['glb_path'], $product->variants())]),
             ...($product->additional_roles === null ? [] : ['allowedRoles' => [$product->role, ...$product->additional_roles]]),
+            ...(Product::isLicheraLetter($product->product_id) ? ['series' => self::LICHERA_SERIES] : []),
         ];
     }
 }

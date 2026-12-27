@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Releases\Pages;
 
 use App\Catalog\ActiveCatalog;
 use App\Catalog\CatalogEditor;
+use App\Catalog\FrontendContractGuard;
 use App\Filament\Resources\Releases\ReleaseResource;
 use App\Filament\Support\CatalogActions;
 use App\Models\CatalogRelease;
@@ -22,7 +23,11 @@ class ManageReleases extends ManageRecords
 
         return [
             Action::make('draft')->label('Buat draf rilis')
-                ->modalDescription('Menyalin rilis aktif. Aplikasi web saat ini hanya menerima katalog 1.4.0 dengan fixture 2.4.0.')
+                ->modalDescription(function (): string {
+                    ['catalogVersion' => $catalog, 'fixtureVersion' => $fixture] = FrontendContractGuard::supported();
+
+                    return "Menyalin rilis aktif. Aplikasi web saat ini hanya menerima katalog $catalog dengan fixture $fixture.";
+                })
                 ->visible(fn () => CatalogRelease::where('is_active', true)->exists())
                 ->schema([$version('catalog_version', 'Versi katalog'), $version('fixture_version', 'Versi fixture')])
                 ->action(fn (array $data) => CatalogActions::attempt(fn (CatalogEditor $editor) => $editor->draftRelease(

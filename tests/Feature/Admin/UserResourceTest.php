@@ -102,7 +102,7 @@ class UserResourceTest extends AdminPanelTestCase
             ->assertCanSeeTableRecords([$private, $shared])->assertCanNotSeeTableRecords([$other, $deleted])
             ->assertTableColumnFormattedStateSet('is_public_share', 'Tidak', $private)
             ->assertTableColumnFormattedStateSet('is_public_share', 'Ya', $shared)
-            ->assertSee('1.4.0');
+            ->assertSee('1.5.0');
         $this->assertSame([], $designs->instance()->getTable()->getFlatActions());
     }
 

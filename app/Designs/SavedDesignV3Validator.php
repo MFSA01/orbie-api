@@ -202,7 +202,6 @@ final class SavedDesignV3Validator
     {
         /** @var array<string, Product> $products */
         $products = [];
-        $colors = [];
         $ids = [];
 
         foreach ($design->instances as $index => $instance) {
@@ -225,7 +224,6 @@ final class SavedDesignV3Validator
             }
 
             $products[$id] = $product;
-            $colors[$id] = $instance->colorId;
 
             if (! in_array($instance->colorId, $product->colorIds, true)) {
                 $this->add(ErrorCode::ColorNotAllowed, $path.'.colorId');
@@ -246,15 +244,14 @@ final class SavedDesignV3Validator
             return;
         }
 
-        $this->checkAttachments($design, $catalog, $products, $colors);
+        $this->checkAttachments($design, $catalog, $products);
         $this->checkReachability($design, $ids);
     }
 
     /**
      * @param  array<string, Product>  $products
-     * @param  array<string, string>  $colors
      */
-    private function checkAttachments(stdClass $design, Catalog $catalog, array $products, array $colors): void
+    private function checkAttachments(stdClass $design, Catalog $catalog, array $products): void
     {
         $occupied = [];
         $incoming = [];
@@ -308,7 +305,7 @@ final class SavedDesignV3Validator
             $bridgeEdge = $edgeByChild[$edge->parentInstance] ?? null;
             $grandparent = $bridgeEdge === null ? null : ($products[$bridgeEdge->parentInstance] ?? null);
             if ($parent->id === BridgeRules::SMALL_RING && $grandparent !== null
-                && BridgeRules::requiresLargeBridge($grandparent->id, $bridgeEdge->parentAnchor, $child->id, $colors[$edge->childInstance])) {
+                && BridgeRules::requiresLargeBridge($grandparent->id, $bridgeEdge->parentAnchor, $child->id)) {
                 $this->add(ErrorCode::LargeBridgeRequired, $path);
             }
             if (! BridgeRules::permitsChild($parent, $child)) {

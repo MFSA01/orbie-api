@@ -19,7 +19,7 @@ class ProductResourceTest extends AdminPanelTestCase
 {
     public function test_the_list_shows_every_product(): void
     {
-        Livewire::test(ListProducts::class)->loadTable()->assertCountTableRecords(18);
+        Livewire::test(ListProducts::class)->loadTable()->assertCountTableRecords(41);
     }
 
     public function test_a_new_price_is_served_immediately(): void
@@ -125,7 +125,7 @@ class ProductResourceTest extends AdminPanelTestCase
 
         $draft = $this->product('charm-90-moon');
         $this->assertSame([CatalogStatus::Draft, ['height' => 12.5]], [$draft->status, $draft->dimensions_mm]);
-        $this->assertCount(18, $this->getJson('/api/v1/catalog/active')->json('data.manifest.products'));
+        $this->assertCount(41, $this->getJson('/api/v1/catalog/active')->json('data.manifest.products'));
 
         $colors = ['ownerRecord' => $draft, 'pageClass' => EditProduct::class];
         Livewire::test(ColorsRelationManager::class, $colors)->loadTable()->callTableAction('add', data: [
@@ -170,7 +170,7 @@ class ProductResourceTest extends AdminPanelTestCase
             array_map(fn ($tab) => $tab->getLabel(), $tabs),
         );
 
-        $this->list()->assertCountTableRecords(18);
+        $this->list()->assertCountTableRecords(41);
         foreach (['base', 'connector', 'chain', 'charm'] as $role) {
             [$inside, $outside] = CatalogProduct::all()->partition('role', $role);
             $this->list($role)->assertCanSeeTableRecords($inside)->assertCanNotSeeTableRecords($outside)->assertCountTableRecords($inside->count());
@@ -213,7 +213,7 @@ class ProductResourceTest extends AdminPanelTestCase
             ['chain-01-metal-extender-4link', 'chain-01-metal-extender-50mm', 'chain-01-metal-extender-70mm', 'chain-02-plastic-oval'],
             [
                 'charm-01-double-starburst', 'charm-03-mini-star', 'charm-02-crescent-moon-star',
-                'charm-lichera-letter-f', 'charm-lichera-letter-k', 'charm-lichera-letter-o',
+                ...$this->letters(),
             ],
         ];
 
@@ -227,7 +227,7 @@ class ProductResourceTest extends AdminPanelTestCase
             $this->product($id)->update(['stock_qty' => $stock]);
         }
         $same = ['charm-01-double-starburst', 'charm-lichera-letter-f'];
-        $uncounted = ['charm-03-mini-star', 'charm-lichera-letter-o'];
+        $uncounted = ['charm-03-mini-star', ...array_values(array_diff($this->letters(), ['charm-lichera-letter-f', 'charm-lichera-letter-k']))];
 
         $this->assertOrder($this->list('charm')->sortTable('stock_qty'), ['charm-lichera-letter-k', ...$same, 'charm-02-crescent-moon-star', ...$uncounted]);
         $this->assertOrder($this->list('charm')->sortTable('stock_qty', 'desc'), ['charm-02-crescent-moon-star', ...$same, 'charm-lichera-letter-k', ...$uncounted]);
@@ -263,7 +263,15 @@ class ProductResourceTest extends AdminPanelTestCase
 
     private function list(string $tab = 'all'): Testable
     {
-        return Livewire::test(ListProducts::class)->set('activeTab', $tab)->loadTable();
+        return Livewire::test(ListProducts::class)->set('activeTab', $tab)->set('tableRecordsPerPage', 50)->loadTable();
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function letters(): array
+    {
+        return array_map(fn (string $letter) => "charm-lichera-letter-$letter", range('a', 'z'));
     }
 
     /**

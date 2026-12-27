@@ -12,8 +12,8 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Loads catalog 1.4.0 from the golden fixtures. Only adds what is missing, so prices and
- * archived products set by admins survive another run.
+ * Loads the superseded catalog 1.4.0 from its own fixtures, only so that tests can upgrade from it.
+ * Use CatalogV150Seeder for real databases.
  */
 class CatalogV140Seeder extends Seeder
 {
@@ -56,7 +56,10 @@ class CatalogV140Seeder extends Seeder
      */
     private function read(string $fixture): array
     {
-        return json_decode(file_get_contents(config("catalog.fixtures.$fixture")), true, flags: JSON_THROW_ON_ERROR);
+        // Always the old files, never the current ones the config points to.
+        $path = base_path('docs/fixtures/v1.4.0/'.basename(config("catalog.fixtures.$fixture")));
+
+        return json_decode(file_get_contents($path), true, flags: JSON_THROW_ON_ERROR);
     }
 
     /**

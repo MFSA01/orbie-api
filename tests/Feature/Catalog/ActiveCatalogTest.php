@@ -26,18 +26,20 @@ class ActiveCatalogTest extends CatalogTestCase
     public function test_every_model_has_a_cdn_url_hash_and_size(): void
     {
         $data = $this->getJson(self::URL)->json('data');
+        // The inventory also lists models inside the resin, which belong to no product.
+        $used = array_column($this->fixture()['products'], 'glbPath');
         $expected = [];
         foreach ($this->fixture('detached-checksums-wp1')['files'] as $file) {
-            if ($file['role'] === 'glb') {
+            if (in_array(substr($file['repoTargetPath'], strlen('public/')), $used, true)) {
                 $expected[substr($file['repoTargetPath'], strlen('public/'))] = [
-                    'url' => "https://cdn.example.test/assets/v1.4.0/{$file['sha256']}.glb",
+                    'url' => "https://cdn.example.test/assets/v1.5.0/{$file['sha256']}.glb",
                     'sha256' => $file['sha256'],
                     'byteSize' => $file['bytes'],
                 ];
             }
         }
 
-        $this->assertCount(17, $data['assets']);
+        $this->assertCount(39, $data['assets']);
         $this->assertEquals($expected, $data['assets']);
         foreach ($data['manifest']['products'] as $product) {
             foreach ([$product['glbPath'], ...array_values($product['variantPaths'] ?? [])] as $path) {
@@ -61,7 +63,7 @@ class ActiveCatalogTest extends CatalogTestCase
 
         $products = $this->getJson(self::URL)->json('data.products');
 
-        $this->assertCount(18, $products);
+        $this->assertCount(41, $products);
         $this->assertSame([
             'status' => 'active', 'collection' => 'lichera-artisan', 'stockQty' => 4,
             'fulfillmentType' => 'preorder_resin', 'poLeadTimeDays' => 14, 'archivedColorIds' => [],
@@ -98,7 +100,7 @@ class ActiveCatalogTest extends CatalogTestCase
 
         $response = $this->getJson(self::URL)->assertOk();
 
-        $this->assertCount(18, $response->json('data.manifest.products'));
+        $this->assertCount(41, $response->json('data.manifest.products'));
         $this->assertStringNotContainsString('charm-secret', $response->content());
         $this->getJson('/api/v1/catalog/products/charm-secret')->assertNotFound();
     }
@@ -154,6 +156,24 @@ class ActiveCatalogTest extends CatalogTestCase
         $this->assertEqualsCanonicalizing(array_unique([$fixture['glbPath'], ...array_values($fixture['variantPaths'] ?? [])]), array_keys($data['assets']));
         $this->assertSame('max-age=300, public', $response->headers->get('Cache-Control'));
         $this->getJson('/api/v1/catalog/products/nope')->assertNotFound()->assertJsonPath('error.code', 'NOT_FOUND');
+    }
+
+    public function test_letters_are_marked_by_id_and_never_have_variants(): void
+    {
+        CatalogProduct::where('product_id', 'charm-lichera-letter-k')->update([
+            'collection' => 'orbie-core',
+            'variant_paths' => ['lichera-frozen' => ['glb_path' => 'assets/glb/old.glb', 'glb_r2_key' => 'x', 'byte_size' => 1, 'sha256' => 'x']],
+        ]);
+        CatalogProduct::where('product_id', 'base-01-star-ring')->update(['collection' => 'lichera-artisan']);
+
+        $data = $this->getJson(self::URL)->assertOk()->json('data');
+        $products = array_column($data['manifest']['products'], null, 'id');
+
+        $this->assertSame('lichera-artisan', $products['charm-lichera-letter-k']['series']);
+        $this->assertArrayNotHasKey('variantPaths', $products['charm-lichera-letter-k']);
+        $this->assertArrayNotHasKey('assets/glb/old.glb', $data['assets']);
+        $this->assertCount(26, array_filter($products, fn (array $p) => isset($p['series'])));
+        $this->assertArrayNotHasKey('series', $products['base-01-star-ring']);
     }
 
     public function test_without_an_active_release_it_answers_503_and_recovers(): void

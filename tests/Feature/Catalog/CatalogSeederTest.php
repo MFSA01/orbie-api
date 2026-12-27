@@ -9,7 +9,7 @@ use App\Models\CatalogProduct;
 use App\Models\CatalogProductColor;
 use App\Models\CatalogRelease;
 use App\Models\User;
-use Database\Seeders\CatalogV140Seeder;
+use Database\Seeders\CatalogV150Seeder;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Support\Facades\DB;
 
@@ -21,11 +21,13 @@ class CatalogSeederTest extends CatalogTestCase
         $keys = $products->flatMap(fn (CatalogProduct $p) => [$p->glb_r2_key, ...array_column($p->variant_paths ?? [], 'glb_r2_key')]);
         $starter = CatalogRelease::sole()->starter_payload_v3;
 
-        $this->assertCount(18, $products);
-        $this->assertSame(74, $products->sum(fn (CatalogProduct $p) => count($p->anchors)));
-        $this->assertCount(17, $keys->unique());
-        $this->assertSame(17, CatalogColor::count());
-        $this->assertSame(58, CatalogProductColor::count());
+        $this->assertCount(41, $products);
+        $this->assertSame(97, $products->sum(fn (CatalogProduct $p) => count($p->anchors)));
+        $this->assertCount(39, $keys->unique());
+        $this->assertSame(24, CatalogColor::count());
+        $this->assertSame(340, CatalogProductColor::count());
+        $this->assertSame(['base' => 4, 'chain' => 4, 'charm' => 29, 'connector' => 4], $products->countBy('role')->sortKeys()->all());
+        $this->assertTrue($products->every('selectable'));
         $this->assertSame(8180, array_sum(array_map(
             fn (array $i) => $products->firstWhere('product_id', $i['productId'])->unit_price_idr, $starter['instances'],
         )));
@@ -50,9 +52,10 @@ class CatalogSeederTest extends CatalogTestCase
 
     public function test_hashes_and_sizes_come_from_the_detached_inventory(): void
     {
+        $used = array_column($this->fixture()['products'], 'glbPath');
         $expected = [];
         foreach ($this->fixture('detached-checksums-wp1')['files'] as $file) {
-            if ($file['role'] === 'glb') {
+            if (in_array(substr($file['repoTargetPath'], strlen('public/')), $used, true)) {
                 $expected[substr($file['repoTargetPath'], strlen('public/'))] = [$file['sha256'], $file['bytes']];
             }
         }
@@ -77,7 +80,7 @@ class CatalogSeederTest extends CatalogTestCase
         CatalogProduct::where('product_id', 'base-01-star-ring')->sole()->delete();
         CatalogColor::where('color_id', 'emas')->update(['label_id' => 'Emas Tua']);
 
-        $this->seed(CatalogV140Seeder::class);
+        $this->seed(CatalogV150Seeder::class);
 
         $this->assertSame($before, $this->counts());
         $charm = CatalogProduct::where('product_id', 'charm-03-mini-star')->sole();

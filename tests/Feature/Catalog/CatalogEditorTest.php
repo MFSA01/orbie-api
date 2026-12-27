@@ -83,7 +83,7 @@ class CatalogEditorTest extends CatalogTestCase
 
         $this->assertSame([CatalogStatus::Draft, 'assets/glb/charm-90-moon.glb'], [$draft->status, $draft->glb_path]);
         Storage::disk('r2_catalog')->assertExists($draft->glb_r2_key);
-        $this->assertCount(18, $this->getJson('/api/v1/catalog/active')->json('data.manifest.products'));
+        $this->assertCount(41, $this->getJson('/api/v1/catalog/active')->json('data.manifest.products'));
 
         foreach ([CatalogStatus::Active, CatalogStatus::Archived] as $status) {
             $this->assertViolation(fn () => $this->editor()->update($draft, ['status' => $status]), 'charm-90-moon');
@@ -156,12 +156,12 @@ class CatalogEditorTest extends CatalogTestCase
 
         foreach ($chains as $chain) {
             $chain->refresh();
-            $this->assertSame([$sha256, strlen($glb), "assets/v1.4.0/$sha256.glb"], [$chain->glb_sha256, $chain->glb_byte_size, $chain->glb_r2_key]);
+            $this->assertSame([$sha256, strlen($glb), "assets/v1.5.0/$sha256.glb"], [$chain->glb_sha256, $chain->glb_byte_size, $chain->glb_r2_key]);
         }
-        $this->assertSame($glb, Storage::disk('r2_catalog')->get("assets/v1.4.0/$sha256.glb"));
+        $this->assertSame($glb, Storage::disk('r2_catalog')->get("assets/v1.5.0/$sha256.glb"));
         $this->assertSame('old model', Storage::disk('r2_catalog')->get($old));
         $this->assertSame(
-            ['url' => "https://cdn.example.test/assets/v1.4.0/$sha256.glb", 'sha256' => $sha256, 'byteSize' => strlen($glb)],
+            ['url' => "https://cdn.example.test/assets/v1.5.0/$sha256.glb", 'sha256' => $sha256, 'byteSize' => strlen($glb)],
             $this->getJson('/api/v1/catalog/active')->json('data.assets')['assets/glb/Chain_01_Link.glb'],
         );
     }
@@ -169,14 +169,22 @@ class CatalogEditorTest extends CatalogTestCase
     public function test_replacing_the_model_of_one_variant(): void
     {
         $glb = Glb::make();
-        $before = $this->product('charm-lichera-letter-k');
-        $path = collect($before->variant_paths)->pluck('glb_path')->first(fn (string $p) => $p !== $before->glb_path);
+        // No published product has variants since catalog 1.5.0; a draft still can.
+        $before = $this->editor()->createDraft([
+            'product_id' => 'charm-90-moon', 'role' => 'charm', 'name_id' => 'Bulan', 'name_en' => 'Moon', 'material' => 'acrylic',
+            'dimensions_mm' => ['height' => 12.5], 'unit_price_idr' => 1000, 'default_color_id' => 'gold',
+        ], Glb::make(json: '{"asset":{"version":"2.0","generator":"main"}}'));
+        $path = 'assets/glb/charm-90-moon-silver.glb';
+        $main = ['glb_path' => $before->glb_path, 'glb_r2_key' => $before->glb_r2_key, 'byte_size' => $before->glb_byte_size, 'sha256' => $before->glb_sha256];
+        $before->update(['variant_paths' => ['gold' => $main, 'silver' => [...$main, 'glb_path' => $path]]]);
+        $before->refresh();
 
         $this->editor()->replaceGlb($path, $glb);
 
-        $after = $this->product('charm-lichera-letter-k');
+        $after = $this->product('charm-90-moon');
         $this->assertSame($before->glb_sha256, $after->glb_sha256);
         $this->assertSame(hash('sha256', $glb), collect($after->variant_paths)->firstWhere('glb_path', $path)['sha256']);
+        $this->assertSame($before->glb_sha256, collect($after->variant_paths)->firstWhere('glb_path', $before->glb_path)['sha256']);
         $this->assertSame(array_keys($before->variant_paths), array_keys($after->variant_paths));
     }
 

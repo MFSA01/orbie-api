@@ -22,7 +22,7 @@ class SavedDesignFactory extends Factory
         return [
             'user_id' => User::factory(),
             'display_name' => fake()->words(2, true),
-            'catalog_version_snapshot' => '1.4.0',
+            'catalog_version_snapshot' => '1.5.0',
             'payload_v3' => json_decode(file_get_contents(base_path('docs/fixtures/real-assets-v1_starter_v3.json'))),
             'revision_token' => (string) Str::uuid(),
             'last_saved_at' => now(),

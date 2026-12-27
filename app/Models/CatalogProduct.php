@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Catalog\Product;
 use App\Enums\CatalogStatus;
 use App\Enums\FulfillmentType;
 use Illuminate\Database\Eloquent\Attributes\Unguarded;
@@ -39,6 +40,16 @@ class CatalogProduct extends Model
     }
 
     /**
+     * Separate models per color. The resin letters have one model for every design, so any left in the row are ignored.
+     *
+     * @return array<string, array{glb_path: string, glb_r2_key: string, byte_size: int, sha256: string}>|null
+     */
+    public function variants(): ?array
+    {
+        return Product::isLicheraLetter($this->product_id) ? null : $this->variant_paths;
+    }
+
+    /**
      * The model files this product uses, once per path.
      *
      * @return list<array{glb_path: string, glb_r2_key: string, byte_size: int, sha256: string}>
@@ -51,7 +62,7 @@ class CatalogProduct extends Model
             'byte_size' => $this->glb_byte_size,
             'sha256' => $this->glb_sha256,
         ]];
-        foreach ($this->variant_paths ?? [] as $variant) {
+        foreach ($this->variants() ?? [] as $variant) {
             $files[$variant['glb_path']] = $variant;
         }
 

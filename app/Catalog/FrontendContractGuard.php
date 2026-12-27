@@ -5,7 +5,7 @@ namespace App\Catalog;
 use App\Models\CatalogProductColor;
 
 /**
- * The frontend has catalog 1.4.0 built in and blocks the whole app when the server's catalog differs structurally.
+ * The frontend has one catalog version built in (docs/fixtures) and blocks the whole app when the server's catalog differs structurally.
  * Only names, prices, materials, sizes and most color looks may differ from the golden fixture.
  */
 class FrontendContractGuard
@@ -19,11 +19,29 @@ class FrontendContractGuard
     public function __construct(private readonly ManifestAssembler $assembler) {}
 
     /**
+     * The versions the frontend accepts.
+     *
+     * @return array{catalogVersion: string, fixtureVersion: string}
+     */
+    public static function supported(): array
+    {
+        return self::golden()['fixtureIdentity'];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function golden(): array
+    {
+        return json_decode(file_get_contents(config('catalog.fixtures.manifest')), true, flags: JSON_THROW_ON_ERROR);
+    }
+
+    /**
      * Checks the catalog as it is in the database now, including uncommitted changes.
      */
     public function check(): void
     {
-        $expected = json_decode(file_get_contents(config('catalog.fixtures.manifest')), true, flags: JSON_THROW_ON_ERROR);
+        $expected = self::golden();
         $actual = $this->assembler->manifest();
 
         foreach (['catalogId', 'catalogVersion', 'fixtureVersion', 'starterId'] as $key) {
@@ -35,7 +53,7 @@ class FrontendContractGuard
             }
         }
 
-        $this->compareProducts($expected['products'], $actual['products']);
+        $this->compareProducts($expected['products'], $actual['products'], $expected['fixtureIdentity']['catalogVersion']);
         unset($expected['products'], $actual['products']);
         foreach ($expected as $block => $value) {
             $this->same($value, $actual[$block], $block);
@@ -48,14 +66,16 @@ class FrontendContractGuard
      * @param  list<array<string, mixed>>  $expected
      * @param  list<array<string, mixed>>  $actual
      */
-    private function compareProducts(array $expected, array $actual): void
+    private function compareProducts(array $expected, array $actual, string $version): void
     {
         $wanted = array_column($expected, 'id');
         $found = array_column($actual, 'id');
         if ($wanted !== $found) {
             $changed = [...array_diff($found, $wanted), ...array_diff($wanted, $found)] ?: array_keys(array_diff_assoc(array_flip($wanted), array_flip($found)));
 
-            throw new CatalogRuleViolation('Aplikasi web hanya menerima 18 produk katalog 1.4.0 dalam urutan tetap. Berbeda: '.implode(', ', $changed).'.');
+            throw new CatalogRuleViolation(sprintf(
+                'Aplikasi web hanya menerima %d produk katalog %s dalam urutan tetap. Berbeda: %s.', count($wanted), $version, implode(', ', $changed),
+            ));
         }
 
         foreach ($expected as $index => $product) {

@@ -5,12 +5,12 @@ Private backend repository for ORBIÉ × LICHÉRA (Laravel 13 + FilamentPHP + Po
 ## Mandatory Reading Before Any Work
 1. `CLAUDE.md` — Execution workflow, technical guardrails, and verification gates.
 2. `docs/HANDOVER_FASE_2_3_SPEC.md` — Full Phase 2 & Phase 3 (Non-A–Z) specification, PostgreSQL 18 schema, REST API `/api/v1/*` contract, and exit criteria.
-3. `docs/fixtures/` — Golden fixtures (`2.4.0 / 1.4.0`) from `orbie-configurator` (`b9ed8f5`, tag `cr-studio-02`).
+3. `docs/fixtures/` — Golden fixtures (fixture `2.5.0`, catalog `1.5.0`, 41 products) from `orbie-configurator`. `v1.4.0/` holds the previous ones, only for the upgrade tests.
 
 ## Delivery Gates
 - **Gate 2A (`orbie-api`):** Laravel setup, PostgreSQL 18 (`users`, `saved_designs`), Sanctum + Google OAuth, Cloudflare R2 thumbnails, optimistic locking (`revision_token`), `import-local`, share links, and PHPUnit tests.
 - **Gate 2B (`orbie-configurator`):** `LaravelApiDesignRepository`, Login UI, explicit Guest-to-Cloud sync dialog, and `/design/:shareCode`.
-- **Gate 3 (`orbie-api` + `orbie-configurator`):** Dynamic catalog + FilamentPHP Admin + `CatalogV140Seeder` + soft-delete `archived` + `/api/v1/catalog/active`.
+- **Gate 3 (`orbie-api` + `orbie-configurator`):** Dynamic catalog + FilamentPHP Admin + `CatalogV150Seeder` + soft-delete `archived` + `/api/v1/catalog/active`.
 
 ## Local Setup (Windows)
 Commands are for PowerShell, run from the repository root.
@@ -43,7 +43,7 @@ composer install
 Copy-Item .env.example .env     # skip if .env exists; compare it with .env.example instead
 php artisan key:generate
 # Edit .env: DB_PORT, DB_PASSWORD, and R2_DRIVER=local if you have no R2 keys
-php artisan migrate --seed      # loads catalog 1.4.0; outside production also creates test@example.com / password
+php artisan migrate --seed      # loads catalog 1.5.0; outside production also creates test@example.com / password
 php artisan storage:link        # only with R2_DRIVER=local
 php artisan catalog:upload-assets ../orbie-configurator/public
 php artisan user:make-admin you@example.com
@@ -105,13 +105,15 @@ Decisions that refine or differ from the handover spec:
 ## Catalog and Admin Panel (Gate 3)
 **Setting up a server.** `php artisan migrate --seed` loads the catalog and is safe to repeat: it never overwrites changes made by admins. The 3D models are not in this repository, so upload them once with `php artisan catalog:upload-assets <folder>`, where the folder contains `assets/glb` (`public/` of `orbie-configurator`). The bucket needs a CORS rule that allows `GET` from the site's origin. `php artisan user:make-admin <email>` creates or promotes an admin; the panel is at `/admin`.
 
-**The frontend has catalog `1.4.0 / 2.4.0` built in** and blocks the whole app if the server's catalog differs structurally. Every admin change is therefore compared with the golden fixture and rolled back if the frontend would reject it.
+**Upgrading a server from catalog 1.4.0.** Back up the database, then run `php artisan db:seed --class=CatalogV150Seeder` and upload the models again with `catalog:upload-assets`. The seeder keeps names, prices, stock, status and archived colors, and does not touch saved designs. It changes nothing if the frontend would reject the result. Designs saved with 1.4.0 stay stored, but the 1.5.0 frontend does not open them.
+
+**The frontend has catalog `1.5.0` with fixture `2.5.0` built in** and blocks the whole app if the server's catalog differs structurally. Every admin change is therefore compared with the golden fixture and rolled back if the frontend would reject it.
 
 | Admins can change | Fixed until the frontend supports a new version |
 | :--- | :--- |
 | Names, prices, material, sizes, stock, collection, pre-order days | IDs, roles, anchors, chains, model paths |
 | Color names and looks, except white metal parts | Which colors a product has, and its default color |
-| Models behind the existing paths | The list of 18 products; new ones stay drafts |
+| Models behind the existing paths | The list of 41 products; new ones stay drafts |
 | Archive and activate, except default colors | Publishing any other version |
 
 - **`GET /catalog/active`** returns `{ manifest, starterDesignV3, assets, products }`. `manifest` has the exact format of the fixture and **includes archived products**; `products[id].status` says which ones to hide. `assets` maps each model path to its URL, SHA-256 and size.

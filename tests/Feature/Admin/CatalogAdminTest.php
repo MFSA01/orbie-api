@@ -103,8 +103,8 @@ class CatalogAdminTest extends AdminPanelTestCase
         $active = CatalogRelease::sole();
         $page = fn () => Livewire::test(ManageReleases::class)->loadTable();
 
-        $page()->callAction('draft', ['catalog_version' => '1.5.0', 'fixture_version' => '2.4.0'])->assertHasNoActionErrors();
-        $draft = CatalogRelease::where('catalog_version', '1.5.0')->sole();
+        $page()->callAction('draft', ['catalog_version' => '1.6.0', 'fixture_version' => '2.5.0'])->assertHasNoActionErrors();
+        $draft = CatalogRelease::where('catalog_version', '1.6.0')->sole();
         $page()->callTableAction('publish', $draft)->assertNotified('Tidak bisa disimpan');
 
         $this->assertSame([$active->id], CatalogRelease::where('is_active', true)->pluck('id')->all());
