@@ -7,6 +7,7 @@ use App\Exceptions\ApiException;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class GoogleAccountLinker
 {
@@ -59,8 +60,14 @@ class GoogleAccountLinker
             $user = new User(['name' => mb_substr((string) ($claims['name'] ?? strstr($email, '@', true)), 0, 100), 'email' => $email]);
         } elseif ($user->email_verified_at === null) {
             // Whoever registered this address never proved owning it: drop their way in.
+            // Removing the password is not enough: an existing session or a remember-me
+            // cookie from that squatter registration must stop working too.
             $user->password = null;
+            $user->remember_token = Str::random(60);
             $user->tokens()->delete();
+            DB::table(config('session.table', 'sessions'))
+                ->where('user_id', $user->getKey())
+                ->delete();
         }
 
         $avatar = $claims['picture'] ?? null;

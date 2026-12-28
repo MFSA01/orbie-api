@@ -59,6 +59,13 @@ class AuthController extends Controller
         $this->requireSession($request);
 
         $user = $this->registrar->register($request->validated());
+
+        if (! config('orbie.email_verification', true)) {
+            Auth::guard('web')->login($user);
+
+            return $this->loggedIn($request, 201);
+        }
+
         $this->registrar->sendRegistrationMail($user);
 
         return response()->json([
@@ -108,7 +115,7 @@ class AuthController extends Controller
             throw new ApiException(ErrorCode::InvalidCredentials);
         }
 
-        if ($user->email_verified_at === null) {
+        if ($user->email_verified_at === null && config('orbie.email_verification', true)) {
             throw new ApiException(ErrorCode::EmailNotVerified);
         }
 
@@ -140,11 +147,11 @@ class AuthController extends Controller
         return response()->noContent();
     }
 
-    private function loggedIn(Request $request): JsonResponse
+    private function loggedIn(Request $request, int $status = 200): JsonResponse
     {
         $request->session()->regenerate();
 
-        return response()->json(['user' => new UserResource(Auth::guard('web')->user())]);
+        return response()->json(['user' => new UserResource(Auth::guard('web')->user())], $status);
     }
 
     private function requireSession(Request $request): void

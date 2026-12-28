@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\Products;
 
+use App\Catalog\Product;
+use App\Catalog\ProductPhotos;
 use App\Enums\CatalogStatus;
 use App\Enums\FulfillmentType;
 use App\Filament\Resources\Products\Pages\CreateProduct;
@@ -20,9 +22,11 @@ use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\StateCasts\KeyValueStateCast;
+use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -48,7 +52,18 @@ class ProductResource extends Resource
         // The frontend has these values of published products built in.
         $published = fn (?CatalogProduct $record) => $record !== null && $record->status !== CatalogStatus::Draft;
 
+        $photos = app(ProductPhotos::class);
+
         return $schema->components([
+            // Display only: this section is never dehydrated into CatalogEditor::update.
+            Section::make('Foto produk')->visibleOn('edit')->components([
+                View::make('filament.product-photos')
+                    ->viewData(fn (?CatalogProduct $record) => [
+                        'photos' => $record === null ? [] : $photos->gallery($record),
+                        'illustrationOnly' => $record !== null && ! Product::isLicheraLetter($record->product_id)
+                            && $photos->numbered($record->product_id) === [] && $photos->gallery($record) !== [],
+                    ]),
+            ]),
             Section::make('Penjualan')->columns(2)->components([
                 TextInput::make('name_id')->label('Nama (Indonesia)')->required()->maxLength(120),
                 TextInput::make('name_en')->label('Nama (Inggris)')->required()->maxLength(120),
@@ -101,6 +116,11 @@ class ProductResource extends Resource
             ->defaultSort('name_id')
             ->paginated([25, 50])
             ->columns([
+                ViewColumn::make('photo')->label('Foto')->width('4rem')
+                    ->view('filament.product-photo-thumbnail', fn (CatalogProduct $record) => [
+                        'photo' => app(ProductPhotos::class)->thumbnail($record),
+                        'alt' => (string) $record->name_id,
+                    ]),
                 TextColumn::make('name_id')->label('Nama')->description(fn (CatalogProduct $record) => $record->product_id)
                     ->searchable(['name_id', 'name_en', 'product_id'])
                     // Pads numbers to ten digits, so that 6 mm comes before 10 mm.

@@ -11,6 +11,7 @@ use App\Models\CatalogColor;
 use App\Models\CatalogProduct;
 use App\Models\CatalogProductColor;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\File;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Tests\Fixtures\Glb;
@@ -259,6 +260,59 @@ class ProductResourceTest extends AdminPanelTestCase
 
         $this->assertSame($before, $order());
         $this->assertSame(array_column($this->fixture()['products'], 'id'), $served());
+    }
+
+    public function test_the_list_and_edit_pages_open_with_product_photos(): void
+    {
+        $folder = sys_get_temp_dir().'/orbie-admin-photos-'.bin2hex(random_bytes(6));
+        config(['catalog.photos_path' => $folder]);
+
+        try {
+            File::ensureDirectoryExists("$folder/produk/base-01-star-ring");
+            File::put("$folder/produk/base-01-star-ring/1.webp", 'x');
+            File::ensureDirectoryExists("$folder/lichera/dreamy-cloud");
+            File::put("$folder/lichera/dreamy-cloud/A.webp", 'x');
+
+            File::ensureDirectoryExists("$folder/ilustrasi");
+            File::put("$folder/ilustrasi/base-02-round-spring-ring.svg", 'x');
+
+            $list = Livewire::test(ListProducts::class)->loadTable()->assertCountTableRecords(41);
+            $html = $list->html();
+            $this->assertStringContainsString('foto-produk/produk/base-01-star-ring/1.webp', $html);
+            $this->assertStringContainsString('foto-produk/lichera/dreamy-cloud/A.webp', $html);
+            $this->assertStringContainsString('foto-produk/ilustrasi/base-02-round-spring-ring.svg', $html);
+            $this->assertStringContainsString('Belum ada foto', $html);
+
+            $edit = Livewire::test(EditProduct::class, ['record' => $this->product('base-01-star-ring')->id]);
+            $editHtml = $edit->html();
+            $this->assertStringContainsString('Foto produk', $editHtml);
+            $this->assertStringContainsString('foto-produk/produk/base-01-star-ring/1.webp', $editHtml);
+            $this->assertStringNotContainsString('Ilustrasi (belum ada foto asli)', $editHtml);
+
+            $illustrated = Livewire::test(EditProduct::class, ['record' => $this->product('base-02-round-spring-ring')->id]);
+            $this->assertStringContainsString('Ilustrasi (belum ada foto asli)', $illustrated->html());
+            $this->assertStringContainsString('foto-produk/ilustrasi/base-02-round-spring-ring.svg', $illustrated->html());
+
+            // The photo section is display-only: saving must not treat it as a field.
+            $edit->call('save')->assertHasNoFormErrors();
+
+            Livewire::test(CreateProduct::class)->assertDontSeeHtml('Foto produk');
+
+            $colors = Livewire::test(ColorsRelationManager::class, [
+                'ownerRecord' => $this->product('charm-lichera-letter-a'),
+                'pageClass' => EditProduct::class,
+            ])->loadTable();
+            $this->assertStringContainsString('foto-produk/lichera/dreamy-cloud/A.webp', $colors->html());
+            $this->assertStringContainsString('Belum ada foto', $colors->html());
+
+            $ordinary = Livewire::test(ColorsRelationManager::class, [
+                'ownerRecord' => $this->product('base-01-star-ring'),
+                'pageClass' => EditProduct::class,
+            ])->loadTable();
+            $this->assertStringNotContainsString('foto-produk/lichera/dreamy-cloud/A.webp', $ordinary->html());
+        } finally {
+            File::deleteDirectory($folder);
+        }
     }
 
     private function list(string $tab = 'all'): Testable

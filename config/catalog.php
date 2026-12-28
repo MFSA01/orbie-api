@@ -17,4 +17,7 @@ return [
 
     'glb_max_bytes' => 2 * 1024 * 1024,
 
+    // Product pictures copied from the frontend by catalog:sync-photos. Tests point this at a temp folder.
+    'photos_path' => env('CATALOG_PHOTOS_PATH', public_path('foto-produk')),
+
 ];

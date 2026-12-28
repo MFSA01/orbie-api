@@ -3,6 +3,8 @@
 namespace App\Filament\Resources\Products\RelationManagers;
 
 use App\Catalog\CatalogEditor;
+use App\Catalog\Product;
+use App\Catalog\ProductPhotos;
 use App\Enums\CatalogStatus;
 use App\Filament\Support\CatalogActions;
 use App\Models\CatalogColor;
@@ -15,6 +17,7 @@ use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\ColorColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Table;
 
 /**
@@ -36,6 +39,12 @@ class ColorsRelationManager extends RelationManager
         return $table
             ->paginated(false)
             ->columns([
+                ViewColumn::make('photo')->label('Foto')->width('4rem')
+                    ->visible(fn () => Product::isLicheraLetter($this->getOwnerRecord()->product_id))
+                    ->view('filament.product-photo-thumbnail', fn (CatalogProductColor $record) => [
+                        'photo' => app(ProductPhotos::class)->letter($this->getOwnerRecord(), (string) $record->color->color_id),
+                        'alt' => (string) $record->color->label_id,
+                    ]),
                 TextColumn::make('color.label_id')->label('Nama'),
                 TextColumn::make('color.color_id')->label('ID'),
                 ColorColumn::make('hex')->label('Warna'),
