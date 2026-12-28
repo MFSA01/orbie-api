@@ -23,6 +23,8 @@ enum ErrorCode: string
 
     // Auth.
     case InvalidCredentials = 'INVALID_CREDENTIALS';
+    case EmailNotVerified = 'EMAIL_NOT_VERIFIED';
+    case VerificationLinkInvalid = 'VERIFICATION_LINK_INVALID';
     case GoogleTokenInvalid = 'GOOGLE_TOKEN_INVALID';
     case GoogleEmailUnverified = 'GOOGLE_EMAIL_UNVERIFIED';
     case GoogleAccountConflict = 'GOOGLE_ACCOUNT_CONFLICT';
@@ -64,7 +66,7 @@ enum ErrorCode: string
         return match ($this) {
             self::InvalidJson, self::StatefulOriginRequired, self::BadRequest => 400,
             self::Unauthenticated, self::InvalidCredentials, self::GoogleTokenInvalid => 401,
-            self::Forbidden, self::GoogleEmailUnverified => 403,
+            self::Forbidden, self::GoogleEmailUnverified, self::EmailNotVerified => 403,
             self::NotFound => 404,
             self::MethodNotAllowed => 405,
             self::RevisionConflict, self::GoogleAccountConflict => 409,
@@ -94,6 +96,8 @@ enum ErrorCode: string
             self::RateLimited => 'Terlalu banyak permintaan. Coba lagi sebentar lagi.',
             self::ServerError => 'Terjadi kesalahan di server.',
             self::InvalidCredentials => 'Email atau password salah.',
+            self::EmailNotVerified => 'Email kamu belum diverifikasi. Cek email untuk tautan verifikasi.',
+            self::VerificationLinkInvalid => 'Tautan verifikasi tidak valid atau sudah kedaluwarsa.',
             self::GoogleTokenInvalid => 'Login Google gagal diverifikasi.',
             self::GoogleEmailUnverified => 'Email akun Google belum terverifikasi.',
             self::GoogleAccountConflict => 'Email ini sudah tertaut ke akun Google lain.',

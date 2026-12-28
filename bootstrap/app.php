@@ -18,6 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
         apiPrefix: 'api/v1',
     )
     ->withMiddleware(function (Middleware $middleware) use ($isApi): void {
+        $middleware->trimStrings(except: ['currentPassword', 'passwordConfirmation']);
         $middleware->statefulApi();
 
         // There is no login page here; API guests get a 401 instead of a redirect.

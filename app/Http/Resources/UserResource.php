@@ -22,6 +22,10 @@ class UserResource extends JsonResource
             'email' => $this->email,
             'avatarUrl' => $this->avatar_url,
             'role' => $this->role->value,
+            'phoneWa' => $this->phone_wa,
+            'emailVerified' => $this->email_verified_at !== null,
+            'googleLinked' => $this->google_id !== null,
+            'hasPassword' => $this->password !== null,
         ];
     }
 }

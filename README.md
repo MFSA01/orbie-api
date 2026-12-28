@@ -90,6 +90,10 @@ Only the variables this project adds or depends on; the rest are Laravel default
 | `CATALOG_SOURCE` | `database`, or `manifest` to validate designs against the fixture file (used by the tests) | No, default `database` |
 | `R2_BUCKET`, `R2_ENDPOINT` | Private bucket and `https://<account-id>.r2.cloudflarestorage.com` | When `R2_DRIVER=s3` |
 
+## Email & Account (Auth)
+
+Endpoint akun (daftar, masuk, verifikasi email, profil, kata sandi) didokumentasikan di `docs/API_AUTH.md`.
+
 ## API Notes (Gate 2A)
 Decisions that refine or differ from the handover spec:
 

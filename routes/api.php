@@ -5,6 +5,8 @@ use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\DesignController;
 use App\Http\Controllers\DesignImportController;
 use App\Http\Controllers\DesignShareController;
+use App\Http\Controllers\PasswordController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SharedDesignController;
 use Illuminate\Support\Facades\Route;
 use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
@@ -20,9 +22,20 @@ Route::prefix('auth')->group(function (): void {
         }
     });
 
+    Route::middleware('throttle:auth')->group(function (): void {
+        Route::post('register', [AuthController::class, 'register'])->middleware('throttle:email-send');
+        Route::post('email/resend', [AuthController::class, 'resendVerification'])->middleware('throttle:email-send');
+        Route::post('email/verify/{id}/{hash}', [AuthController::class, 'verifyEmail'])
+            ->name('auth.email.verify')
+            ->middleware('throttle:verify-email');
+        Route::post('login', [AuthController::class, 'login'])->middleware('throttle:login');
+    });
+
     Route::middleware('auth:sanctum')->group(function (): void {
         Route::get('me', [AuthController::class, 'me']);
         Route::post('logout', [AuthController::class, 'logout']);
+        Route::patch('profile', [ProfileController::class, 'update']);
+        Route::put('password', [PasswordController::class, 'update'])->middleware(['throttle:auth', 'throttle:email-send']);
     });
 });
 

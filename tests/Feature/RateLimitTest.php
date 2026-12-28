@@ -32,6 +32,10 @@ class RateLimitTest extends TestCase
         return [
             'google login' => ['POST', 'auth/google', 10],
             'dev login' => ['POST', 'auth/dev-login', 10],
+            'register' => ['POST', 'auth/register', 3],
+            'resend verification' => ['POST', 'auth/email/resend', 3],
+            'verify email' => ['POST', "auth/email/verify/$id/".sha1('x@example.com'), 5],
+            'login' => ['POST', 'auth/login', 5],
             'public share' => ['GET', 'shared/orb-unknown', 60],
             'share' => ['POST', "designs/$id/share", 20],
             'save' => ['POST', 'designs', 60],

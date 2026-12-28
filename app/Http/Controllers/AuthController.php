@@ -2,20 +2,35 @@
 
 namespace App\Http\Controllers;
 
+use App\Auth\EmailRegistrar;
 use App\Auth\GoogleAccountLinker;
 use App\Auth\GoogleIdTokenVerifier;
+use App\Auth\PasswordChanger;
+use App\Auth\VerificationLink;
 use App\Enums\ErrorCode;
 use App\Exceptions\ApiException;
 use App\Http\Requests\GoogleLoginRequest;
+use App\Http\Requests\LoginRequest;
+use App\Http\Requests\RegisterRequest;
+use App\Http\Requests\ResendVerificationRequest;
+use App\Http\Requests\VerifyEmailRequest;
 use App\Http\Resources\UserResource;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Laravel\Sanctum\PersonalAccessToken;
 
 class AuthController extends Controller
 {
+    public function __construct(
+        private readonly EmailRegistrar $registrar,
+        private readonly VerificationLink $verificationLink,
+        private readonly PasswordChanger $passwordChanger,
+    ) {}
+
     public function google(GoogleLoginRequest $request, GoogleIdTokenVerifier $verifier, GoogleAccountLinker $linker): JsonResponse
     {
         $this->requireSession($request);
@@ -25,9 +40,6 @@ class AuthController extends Controller
         return $this->loggedIn($request);
     }
 
-    /**
-     * Email login for local work without Google credentials.
-     */
     public function devLogin(Request $request): JsonResponse
     {
         abort_unless(app()->environment('local', 'testing'), 404);
@@ -38,6 +50,69 @@ class AuthController extends Controller
         if (! Auth::guard('web')->attempt($credentials)) {
             throw new ApiException(ErrorCode::InvalidCredentials);
         }
+
+        return $this->loggedIn($request);
+    }
+
+    public function register(RegisterRequest $request): JsonResponse
+    {
+        $this->requireSession($request);
+
+        $user = $this->registrar->register($request->validated());
+        $this->registrar->sendRegistrationMail($user);
+
+        return response()->json([
+            'message' => 'Jika email terdaftar, kami sudah mengirim email ke alamat tersebut. Cek kotak masuk kamu.',
+        ], 202);
+    }
+
+    public function resendVerification(ResendVerificationRequest $request): JsonResponse
+    {
+        $this->requireSession($request);
+
+        $this->registrar->resendVerification($request->validated('email'));
+
+        return response()->json([
+            'message' => 'Jika email terdaftar, kami sudah mengirim email ke alamat tersebut. Cek kotak masuk kamu.',
+        ], 202);
+    }
+
+    public function verifyEmail(VerifyEmailRequest $request, string $id, string $hash): JsonResponse
+    {
+        $this->requireSession($request);
+
+        $user = $this->verificationLink->resolve($request, $id, $hash);
+
+        if (! Hash::check($request->validated('password'), (string) $user->password)) {
+            throw new ApiException(ErrorCode::InvalidCredentials);
+        }
+
+        if ($user->email_verified_at === null) {
+            $user->email_verified_at = now();
+            $user->save();
+        }
+
+        Auth::guard('web')->login($user);
+
+        return $this->loggedIn($request);
+    }
+
+    public function login(LoginRequest $request): JsonResponse
+    {
+        $this->requireSession($request);
+
+        $data = $request->validated();
+        $user = User::where('email', $data['email'])->first();
+
+        if (! $user || ! is_string($user->password) || ! Hash::check($data['password'], $user->password)) {
+            throw new ApiException(ErrorCode::InvalidCredentials);
+        }
+
+        if ($user->email_verified_at === null) {
+            throw new ApiException(ErrorCode::EmailNotVerified);
+        }
+
+        Auth::guard('web')->login($user);
 
         return $this->loggedIn($request);
     }
@@ -72,9 +147,6 @@ class AuthController extends Controller
         return response()->json(['user' => new UserResource(Auth::guard('web')->user())]);
     }
 
-    /**
-     * Sanctum only starts a session for requests from the configured frontend origins.
-     */
     private function requireSession(Request $request): void
     {
         if (! $request->hasSession()) {
