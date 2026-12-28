@@ -18,7 +18,7 @@ Semua alamat di bawah ini berawalan `/api/v1/auth`. Permintaan dari browser haru
 ## Aturan penting
 
 - Email selalu disimpan dan dicocokkan dalam huruf kecil.
-- Kata sandi baru minimal 12 karakter (`Password::min(12)`), sama seperti panel admin.
+- Kata sandi baru pelanggan minimal 8 karakter (`Password::min(8)`). Bila pengguna yang masuk berperan admin, kata sandi baru lewat web tetap minimal 12 karakter, sama seperti kata sandi yang ditetapkan di panel admin atau lewat `user:make-admin`.
 - `POST /register` tidak membuat sesi. Responsnya sama (202) baik email baru maupun sudah terdaftar.
 - Akun yang emailnya sudah terverifikasi tidak diubah sama sekali saat didaftarkan lagi; email "kamu sudah punya akun, silakan masuk" dikirim.
 - Akun yang emailnya belum terverifikasi: nama dan password diganti dengan yang terbaru, lalu verifikasi dikirim ulang.

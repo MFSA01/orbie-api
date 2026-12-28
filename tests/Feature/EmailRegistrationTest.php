@@ -42,6 +42,31 @@ class EmailRegistrationTest extends TestCase
         Notification::assertSentTo($user, VerifyEmailNotification::class);
     }
 
+    public function test_password_of_seven_characters_is_refused_and_eight_is_accepted(): void
+    {
+        Notification::fake();
+
+        $this->postJson('/api/v1/auth/register', [
+            'name' => 'Sari',
+            'email' => 'sari@example.com',
+            'password' => 'tujuh77',
+            'passwordConfirmation' => 'tujuh77',
+        ], self::SPA)->assertStatus(422)
+            ->assertJsonPath('error.code', 'VALIDATION_FAILED')
+            ->assertJsonPath('error.details.fields.password.0', 'The password field must be at least 8 characters.');
+
+        $this->assertDatabaseCount('users', 0);
+
+        $this->postJson('/api/v1/auth/register', [
+            'name' => 'Sari',
+            'email' => 'sari@example.com',
+            'password' => 'delapan8',
+            'passwordConfirmation' => 'delapan8',
+        ], self::SPA)->assertStatus(202);
+
+        $this->assertTrue(Hash::check('delapan8', User::sole()->password));
+    }
+
     public function test_verified_email_is_unchanged_and_gets_existing_account_mail(): void
     {
         Notification::fake();

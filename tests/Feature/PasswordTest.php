@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\UserRole;
 use App\Models\User;
 use App\Notifications\PasswordChangedNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -78,14 +79,52 @@ class PasswordTest extends TestCase
         $this->assertTrue(Hash::check('rahasia-sekali-2026', $user->fresh()->password));
     }
 
-    public function test_weak_password_rejected(): void
+    public function test_customer_password_of_seven_characters_is_refused_and_eight_is_accepted(): void
     {
+        Notification::fake();
         $user = User::factory()->create(['email' => 'p@example.com', 'password' => 'lama-password-1234']);
 
         $this->actingAs($user)->putJson('/api/v1/auth/password', [
             'currentPassword' => 'lama-password-1234',
-            'password' => 'pendek',
-            'passwordConfirmation' => 'pendek',
-        ], self::SPA)->assertStatus(422);
+            'password' => 'tujuh77',
+            'passwordConfirmation' => 'tujuh77',
+        ], self::SPA)->assertStatus(422)
+            ->assertJsonPath('error.code', 'VALIDATION_FAILED')
+            ->assertJsonPath('error.details.fields.password.0', 'The password field must be at least 8 characters.');
+
+        $this->assertTrue(Hash::check('lama-password-1234', $user->fresh()->password));
+
+        $this->actingAs($user)->putJson('/api/v1/auth/password', [
+            'currentPassword' => 'lama-password-1234',
+            'password' => 'delapan8',
+            'passwordConfirmation' => 'delapan8',
+        ], self::SPA)->assertNoContent();
+
+        $this->assertTrue(Hash::check('delapan8', $user->fresh()->password));
+    }
+
+    public function test_an_admin_through_the_web_still_needs_twelve_characters(): void
+    {
+        Notification::fake();
+        $admin = User::factory()->create([
+            'email' => 'admin@example.com', 'password' => 'lama-password-1234', 'role' => UserRole::Admin,
+        ]);
+
+        $this->actingAs($admin)->putJson('/api/v1/auth/password', [
+            'currentPassword' => 'lama-password-1234',
+            'password' => 'delapan8',
+            'passwordConfirmation' => 'delapan8',
+        ], self::SPA)->assertStatus(422)
+            ->assertJsonPath('error.details.fields.password.0', 'The password field must be at least 12 characters.');
+
+        $this->assertTrue(Hash::check('lama-password-1234', $admin->fresh()->password));
+
+        $this->actingAs($admin)->putJson('/api/v1/auth/password', [
+            'currentPassword' => 'lama-password-1234',
+            'password' => 'dua belas ya',
+            'passwordConfirmation' => 'dua belas ya',
+        ], self::SPA)->assertNoContent();
+
+        $this->assertTrue(Hash::check('dua belas ya', $admin->fresh()->password));
     }
 }
