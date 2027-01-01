@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Catalog\ProductPhotos;
 use App\Enums\CatalogStatus;
 use App\Filament\Resources\Products\Pages\CreateProduct;
 use App\Filament\Resources\Products\Pages\EditProduct;
@@ -313,6 +314,101 @@ class ProductResourceTest extends AdminPanelTestCase
         } finally {
             File::deleteDirectory($folder);
         }
+    }
+
+    public function test_a_letter_row_shows_the_design_name_with_the_letter_below(): void
+    {
+        $folder = sys_get_temp_dir().'/orbie-admin-names-'.bin2hex(random_bytes(6));
+        config(['catalog.photos_path' => $folder]);
+
+        try {
+            File::ensureDirectoryExists("$folder/lichera/frozen");
+            File::put("$folder/lichera/frozen/A.webp", 'x');
+
+            $list = $this->list('charm')->searchTable('LICHÉRA A');
+            $html = $list->html();
+
+            $this->assertStringContainsString('Frozen', $html);
+            $this->assertStringContainsString('LICHÉRA A · charm-lichera-letter-a', $html);
+            $this->assertStringContainsString('alt="Frozen, LICHÉRA A"', $html);
+            $this->assertStringContainsString('Tersedia dalam 11 desain: Dreamy Cloud, Violet Allure, Frozen', $html);
+        } finally {
+            File::deleteDirectory($folder);
+        }
+    }
+
+    public function test_an_ordinary_row_still_shows_its_own_name(): void
+    {
+        $html = $this->list('charm')->searchTable('mini star')->html();
+
+        $this->assertStringContainsString('Charm Bintang Mini', $html);
+        $this->assertStringContainsString('charm-03-mini-star', $html);
+    }
+
+    public function test_renaming_a_design_in_the_colors_menu_changes_the_list_name(): void
+    {
+        $folder = sys_get_temp_dir().'/orbie-admin-renames-'.bin2hex(random_bytes(6));
+        config(['catalog.photos_path' => $folder]);
+
+        try {
+            File::ensureDirectoryExists("$folder/lichera/frozen");
+            File::put("$folder/lichera/frozen/A.webp", 'x');
+
+            CatalogColor::where('color_id', 'lichera-frozen')->update(['label_id' => 'Beku Sekali']);
+
+            $html = $this->list('charm')->searchTable('LICHÉRA A')->html();
+
+            $this->assertStringContainsString('Beku Sekali', $html);
+            $this->assertStringNotContainsString('Frozen', $html);
+        } finally {
+            File::deleteDirectory($folder);
+        }
+    }
+
+    public function test_searching_a_shown_design_finds_only_the_letters_showing_it(): void
+    {
+        $folder = sys_get_temp_dir().'/orbie-admin-search-'.bin2hex(random_bytes(6));
+        config(['catalog.photos_path' => $folder]);
+
+        try {
+            File::ensureDirectoryExists("$folder/lichera/golden-flower");
+            File::put("$folder/lichera/golden-flower/A.webp", 'x');
+            File::put("$folder/lichera/golden-flower/L.webp", 'x');
+            File::ensureDirectoryExists("$folder/lichera/dark-galaxy");
+            File::put("$folder/lichera/dark-galaxy/G.webp", 'x');
+
+            $shown = app(ProductPhotos::class);
+            $this->assertSame('Golden Flower', $shown->shownDesign($this->product('charm-lichera-letter-a'))?->color->label_id);
+            $this->assertSame('Dreamy Cloud', $shown->shownDesign($this->product('charm-lichera-letter-b'))?->color->label_id);
+
+            $this->assertOrder($this->list('charm')->searchTable('golden flower'), [
+                'charm-lichera-letter-a', 'charm-lichera-letter-l',
+            ]);
+
+            $this->assertStringNotContainsString('LICHÉRA B', $this->list('charm')->searchTable('golden')->html(), 'Searching a design it offers but does not show must not pull in letter B.');
+        } finally {
+            File::deleteDirectory($folder);
+        }
+    }
+
+    public function test_searching_the_letter_and_its_id_still_finds_it(): void
+    {
+        // Filament splits the search per word, so "lichéra a" matches the "lichéra" part of every
+        // letter and the "a" trailing part only letter A: the result must contain A, not only A.
+        $list = $this->list('charm')->searchTable('lichéra a');
+        $this->assertContains('charm-lichera-letter-a', $list->instance()->getTableRecords()->pluck('product_id')->all());
+
+        $this->assertOrder($this->list('charm')->searchTable('charm-lichera-letter-a'), ['charm-lichera-letter-a']);
+    }
+
+    public function test_showing_design_names_leaves_the_manifest_identical(): void
+    {
+        $this->list('charm')->searchTable('lichéra a');
+
+        $this->assertSame(
+            self::canonical($this->fixture()),
+            self::canonical($this->getJson('/api/v1/catalog/active')->json('data.manifest')),
+        );
     }
 
     private function list(string $tab = 'all'): Testable

@@ -13,6 +13,7 @@ use App\Filament\Resources\Products\RelationManagers\ColorsRelationManager;
 use App\Filament\Support\CatalogActions;
 use App\Models\CatalogColor;
 use App\Models\CatalogProduct;
+use App\Models\CatalogProductColor;
 use BackedEnum;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\FileUpload;
@@ -110,7 +111,13 @@ class ProductResource extends Resource
 
     public static function table(Table $table): Table
     {
+        $photos = app(ProductPhotos::class);
+
+        // The design name shown for a LICHÉRA letter: the design its photo shows, else its default.
+        $shownLabel = fn (CatalogProduct $record) => $photos->shownDesign($record)?->color->label_id;
+
         return $table
+            ->modifyQueryUsing(fn (Builder $query) => $query->with('colors.color'))
             // Only for this list. The configurator keeps using sort_order.
             // Filament also adds this order behind every other column, so equal values stay sorted by name.
             ->defaultSort('name_id')
@@ -118,11 +125,35 @@ class ProductResource extends Resource
             ->columns([
                 ViewColumn::make('photo')->label('Foto')->width('4rem')
                     ->view('filament.product-photo-thumbnail', fn (CatalogProduct $record) => [
-                        'photo' => app(ProductPhotos::class)->thumbnail($record),
-                        'alt' => (string) $record->name_id,
+                        'photo' => $photos->thumbnail($record),
+                        'alt' => Product::isLicheraLetter($record->product_id)
+                            ? ($shownLabel($record) ?? (string) $record->name_id).', '.$record->name_id
+                            : (string) $record->name_id,
                     ]),
-                TextColumn::make('name_id')->label('Nama')->description(fn (CatalogProduct $record) => $record->product_id)
-                    ->searchable(['name_id', 'name_en', 'product_id'])
+                TextColumn::make('name_id')->label('Nama')
+                    ->formatStateUsing(fn (string $state, CatalogProduct $record) => $shownLabel($record) ?? $state)
+                    ->description(fn (CatalogProduct $record) => Product::isLicheraLetter($record->product_id)
+                        ? "{$record->name_id} · {$record->product_id}"
+                        : $record->product_id)
+                    ->tooltip(fn (CatalogProduct $record) => Product::isLicheraLetter($record->product_id)
+                        ? 'Tersedia dalam '.$record->colors->reject(fn (CatalogProductColor $entry) => $entry->isArchived())->count().' desain: '
+                            .$record->colors->reject(fn (CatalogProductColor $entry) => $entry->isArchived())
+                                ->map(fn (CatalogProductColor $entry) => $entry->color->label_id)->join(', ')
+                        : null)
+                    ->searchable(query: function (Builder $query, string $search) use ($photos): void {
+                        // Escaped so a typed %, _ or \ stays literal in the ILIKE pattern.
+                        $like = '%'.addcslashes($search, '\\%_').'%';
+                        $shown = CatalogProduct::with('colors.color')->get()
+                            ->filter(fn (CatalogProduct $record) => Product::isLicheraLetter($record->product_id)
+                                && str_contains(mb_strtolower((string) $photos->shownDesign($record)?->color->label_id), mb_strtolower($search)))
+                            ->pluck('product_id');
+
+                        $query->where(fn (Builder $query) => $query
+                            ->where('name_id', 'ilike', $like)
+                            ->orWhere('name_en', 'ilike', $like)
+                            ->orWhere('product_id', 'ilike', $like)
+                            ->orWhereIn('product_id', $shown));
+                    })
                     // Pads numbers to ten digits, so that 6 mm comes before 10 mm.
                     ->sortable(query: fn (Builder $query, string $direction) => $query->orderBy(DB::raw(
                         "regexp_replace(regexp_replace(lower(name_id), '(\\d+)', '0000000000\\1', 'g'), '0*(\\d{10})', '\\1', 'g')",

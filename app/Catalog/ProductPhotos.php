@@ -3,6 +3,7 @@
 namespace App\Catalog;
 
 use App\Models\CatalogProduct;
+use App\Models\CatalogProductColor;
 
 /**
  * One door for product pictures in the admin. A future upload feature only changes this class.
@@ -60,32 +61,34 @@ class ProductPhotos
     }
 
     /**
+     * The design a LICHÉRA letter is shown with in the product list: the default design when it has a photo,
+     * else the alphabetically first design that has one, else the default design. Archived designs are skipped.
+     */
+    public function shownDesign(CatalogProduct $product): ?CatalogProductColor
+    {
+        if (! Product::isLicheraLetter($product->product_id)) {
+            return null;
+        }
+
+        $entries = $product->colors
+            ->reject(fn (CatalogProductColor $entry) => $entry->isArchived())
+            ->sortBy(fn (CatalogProductColor $entry) => $entry->color->color_id);
+        $default = $entries->first(fn (CatalogProductColor $entry) => $entry->color->color_id === $product->default_color_id);
+
+        return collect([$default, ...$entries])->filter()
+            ->first(fn (CatalogProductColor $entry) => $this->letter($product, $entry->color->color_id) !== null) ?? $default;
+    }
+
+    /**
      * Thumbnail for the product list. Ordinary product: smallest numbered photo,
-     * else illustration. LICHÉRA letter: photo on the default design, else on the
-     * alphabetically first design that has that letter, else empty.
+     * else illustration. LICHÉRA letter: photo of the design shownDesign() picked, else empty.
      */
     public function thumbnail(CatalogProduct $product): ?ProductPhoto
     {
         if (Product::isLicheraLetter($product->product_id)) {
-            $letter = self::letterOf($product->product_id);
-            if ($letter === null) {
-                return null;
-            }
+            $shown = $this->shownDesign($product);
 
-            $defaultDesign = self::designOf((string) $product->default_color_id);
-            $default = $defaultDesign === null ? null : $this->foto("lichera/$defaultDesign/$letter.webp");
-            if ($default !== null) {
-                return $default;
-            }
-
-            foreach ($this->designsOf($product) as $design) {
-                $photo = $this->foto("lichera/$design/$letter.webp");
-                if ($photo !== null) {
-                    return $photo;
-                }
-            }
-
-            return null;
+            return $shown === null ? null : $this->letter($product, $shown->color->color_id);
         }
 
         return $this->numbered($product->product_id)[0]

@@ -3,7 +3,9 @@
 namespace Tests\Feature\Catalog;
 
 use App\Catalog\ProductPhotos;
+use App\Enums\CatalogStatus;
 use App\Models\CatalogProduct;
+use App\Models\CatalogProductColor;
 use Illuminate\Support\Facades\File;
 
 class ProductPhotosTest extends CatalogTestCase
@@ -119,5 +121,57 @@ class ProductPhotosTest extends CatalogTestCase
 
         $gallery = array_map(fn ($p) => $p->url, $this->photos->gallery($product));
         $this->assertSame([asset('foto-produk/lichera/frozen/A.webp')], $gallery);
+    }
+
+    public function test_shown_design_is_the_default_when_it_has_a_photo(): void
+    {
+        $this->place('lichera/dreamy-cloud/A.webp');
+        $this->place('lichera/frozen/A.webp');
+
+        $shown = $this->photos->shownDesign($this->product('charm-lichera-letter-a'));
+
+        $this->assertSame('lichera-dreamy-cloud', $shown?->color->color_id);
+    }
+
+    public function test_shown_design_falls_back_without_a_photo_on_the_default(): void
+    {
+        $this->place('lichera/violet-allure/A.webp');
+        $this->place('lichera/frozen/A.webp');
+
+        // Default (dreamy-cloud) has no A photo; frozen comes before the others that do.
+        $shown = $this->photos->shownDesign($this->product('charm-lichera-letter-a'));
+
+        $this->assertSame('lichera-frozen', $shown?->color->color_id);
+    }
+
+    public function test_shown_design_is_the_default_without_any_photo_and_thumbnail_stays_empty(): void
+    {
+        $product = $this->product('charm-lichera-letter-a');
+
+        $shown = $this->photos->shownDesign($product);
+
+        $this->assertSame('lichera-dreamy-cloud', $shown?->color->color_id);
+        $this->assertNull($this->photos->thumbnail($product));
+    }
+
+    public function test_an_archived_design_is_skipped_for_name_and_photo(): void
+    {
+        CatalogProductColor::query()
+            ->whereHas('color', fn ($query) => $query->where('color_id', 'lichera-dreamy-cloud'))
+            ->update(['status' => CatalogStatus::Archived]);
+
+        $this->place('lichera/dreamy-cloud/A.webp');
+        $this->place('lichera/frozen/A.webp');
+
+        $product = $this->product('charm-lichera-letter-a');
+        $shown = $this->photos->shownDesign($product);
+
+        $this->assertSame('lichera-frozen', $shown?->color->color_id);
+        $this->assertStringEndsWith('foto-produk/lichera/frozen/A.webp', $this->photos->thumbnail($product)?->url);
+    }
+
+    public function test_an_ordinary_product_has_no_shown_design(): void
+    {
+        $this->assertNull($this->photos->shownDesign($this->product('base-01-star-ring')));
     }
 }
